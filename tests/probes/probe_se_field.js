@@ -27,11 +27,11 @@
 // jsdom cannot confirm the latter. The coach's own re-test on a real device is still the real
 // verification for 3.1/3.2, same as it was for round 1.**
 
+const { indexFile } = require('../helpers/paths');
 const fs = require('fs');
-const path = require('path');
 const { JSDOM } = require('jsdom');
 
-const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const html = fs.readFileSync(indexFile, 'utf8');
 
 let failures = 0;
 function check(desc, cond) {
@@ -76,8 +76,10 @@ check('none of the round-2 date-input rules leaked outside the mobile block (des
 // scaffolding for what's a straightforward conditional. The three inputs (qtNote/sanitiseNote/
 // seConflictNote) and the mergeSwimmers()/sanitiseSwimmersData() functions that feed them are
 // already covered by the SE#/merge checks below.
-check('startSync() computes hasNotableWarning from qtNote/sanitiseNote/seConflictNote',
-  /const hasNotableWarning = !!\(qtNote \|\| sanitiseNote \|\| seConflictNote\)/.test(html));
+const warningInputs = /const hasNotableWarning = !!\(([^)]+)\)/.exec(html);
+check('QT, sanitisation and SE conflicts each keep the sync warning visible',
+  !!warningInputs && ['qtNote', 'sanitiseNote', 'seConflictNote'].every(
+    note => warningInputs[1].split('||').map(input => input.trim()).includes(note)));
 check('the 3-second auto-close timer is only armed when hasNotableWarning is false',
   /if \(hasNotableWarning\) \{[\s\S]{0,200}\} else \{[\s\S]{0,100}let remaining = 3;/.test(html));
 

@@ -1,15 +1,15 @@
 // probe_v2137.js - v2.13.7: the 🏊 Roster tab (replaces the v2.13.6 "Swimmers" tab). Same look and feel as the County/Regional tabs
 // (swimmer cards, collapsed by default, same filter bar / footer), but it lists every swimmer (subject to filters) and ALL their
 // swimming results when a card is expanded. Read-mostly: Edit/Delete use the existing modals; there is no Add button on the tab.
+const { indexFile, qualifyingTimes } = require('../helpers/paths');
 const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
-const dir = process.env.FIXTURE_DIR || __dirname;
-const html = fs.readFileSync(path.join(__dirname, process.env.INDEX_FILE || 'index.html'), 'utf8');
+const html = fs.readFileSync(indexFile, 'utf8');
 let failures = 0;
 const check = (d, c) => { console.log(c ? 'PASS -' : 'FAIL -', d); if (!c) failures++; };
 const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/', beforeParse(w) {
-  w.localStorage.setItem('coach_COUNTY_QT_FULL', fs.readFileSync(path.join(dir, 'county_qt.json'), 'utf8'));
-  w.localStorage.setItem('coach_REGIONAL_QT_FULL', fs.readFileSync(path.join(dir, 'regional_qt.json'), 'utf8'));
+  w.localStorage.setItem('coach_COUNTY_QT_FULL', fs.readFileSync(path.join(qualifyingTimes, 'county_qt.json'), 'utf8'));
+  w.localStorage.setItem('coach_REGIONAL_QT_FULL', fs.readFileSync(path.join(qualifyingTimes, 'regional_qt.json'), 'utf8'));
 } });
 const w = dom.window, doc = w.document;
 const res = (ev, c, t, d, src, comp) => ({ event: ev, course: c, time: t, ...(d ? { date: d } : {}), ...(src ? { source: src } : {}), ...(comp ? { competition: comp } : {}) });

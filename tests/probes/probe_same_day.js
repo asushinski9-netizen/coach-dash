@@ -7,13 +7,13 @@
 // event per day), and the sync wiring for the v2.4 payload's `warnings`.
 // Standing rule: every PB read/write path is checked with a swimmer holding SEVERAL entries for one
 // event+course.
+const { indexFile, fixtures, qualifyingTimes } = require('../helpers/paths');
 const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
-const html = fs.readFileSync(path.join(__dirname, process.env.INDEX_FILE || 'index.html'), 'utf8');
-const dir = process.env.FIXTURE_DIR || __dirname;
-const swimmers = fs.readFileSync(path.join(dir, 'swimmers_pb.json'), 'utf8');
-const countyQt = fs.readFileSync(path.join(dir, 'county_qt.json'), 'utf8');
-const regionalQt = fs.readFileSync(path.join(dir, 'regional_qt.json'), 'utf8');
+const html = fs.readFileSync(indexFile, 'utf8');
+const swimmers = fs.readFileSync(path.join(fixtures, 'swimmers_pb.json'), 'utf8');
+const countyQt = fs.readFileSync(path.join(qualifyingTimes, 'county_qt.json'), 'utf8');
+const regionalQt = fs.readFileSync(path.join(qualifyingTimes, 'regional_qt.json'), 'utf8');
 
 let failures = 0;
 const check = (d, c) => { console.log(c ? 'PASS -' : 'FAIL -', d); if (!c) failures++; };

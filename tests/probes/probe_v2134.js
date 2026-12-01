@@ -2,15 +2,15 @@
 // only hidden / Former / no-rows swimmers. A swimmer removed by the Gender, Age Group, Squad or name-search filter
 // vanished silently, so "N swimmer(s) shown" never added up to the roster. Now every swimmer is either shown or listed
 // exactly once in the footer, and a swimmer removed by filters is listed with the filter(s) that removed it.
+const { indexFile, qualifyingTimes } = require('../helpers/paths');
 const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
-const dir = process.env.FIXTURE_DIR || __dirname;
-const html = fs.readFileSync(path.join(__dirname, process.env.INDEX_FILE || 'index.html'), 'utf8');
+const html = fs.readFileSync(indexFile, 'utf8');
 let failures = 0;
 const check = (d, c) => { console.log(c ? 'PASS -' : 'FAIL -', d); if (!c) failures++; };
 const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/', beforeParse(w) {
-  w.localStorage.setItem('coach_COUNTY_QT_FULL', fs.readFileSync(path.join(dir, 'county_qt.json'), 'utf8'));
-  w.localStorage.setItem('coach_REGIONAL_QT_FULL', fs.readFileSync(path.join(dir, 'regional_qt.json'), 'utf8'));
+  w.localStorage.setItem('coach_COUNTY_QT_FULL', fs.readFileSync(path.join(qualifyingTimes, 'county_qt.json'), 'utf8'));
+  w.localStorage.setItem('coach_REGIONAL_QT_FULL', fs.readFileSync(path.join(qualifyingTimes, 'regional_qt.json'), 'utf8'));
 } });
 const w = dom.window, doc = w.document;
 const pb = [{ event: '50 Free', course: 'S', time: '30.00', date: '2026-06-01' }];

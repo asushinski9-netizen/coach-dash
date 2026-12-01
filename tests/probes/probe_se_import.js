@@ -23,12 +23,13 @@
 // intended to become a permanent suite — matches probe_fixes.js/probe_backup_restore.js/
 // probe_se_field.js/probe_pbs_widening.js's precedent.
 
+const { indexFile, fixtures } = require('../helpers/paths');
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 
-const html = fs.readFileSync(path.join(__dirname, process.env.INDEX_FILE || 'index.html'), 'utf8');
-const sampleRows = JSON.parse(fs.readFileSync(path.join(process.env.FIXTURE_DIR || __dirname, 'se_sample_rows.json'), 'utf8'));
+const html = fs.readFileSync(indexFile, 'utf8');
+const sampleRows = JSON.parse(fs.readFileSync(path.join(fixtures, 'se_sample_rows.json'), 'utf8'));
 
 let failures = 0;
 function check(desc, cond) { if (cond) console.log('PASS -', desc); else { console.log('FAIL -', desc); failures++; } }
@@ -433,8 +434,8 @@ setTimeout(async () => {
   // (duplicates resolved as replace/separate ARE real adds, but the old one-time preview always
   // excluded every duplicate regardless of the choice made). These checks reproduce that exact
   // scenario from the real files and assert review and apply now always agree.
-  const artyRows = JSON.parse(fs.readFileSync(path.join(process.env.FIXTURE_DIR || __dirname, 'nic_rows.json'), 'utf8'));
-  const artyRoster = JSON.parse(fs.readFileSync(path.join(process.env.FIXTURE_DIR || __dirname, 'nic_roster.json'), 'utf8'));
+  const artyRows = JSON.parse(fs.readFileSync(path.join(fixtures, 'nic_rows.json'), 'utf8'));
+  const artyRoster = JSON.parse(fs.readFileSync(path.join(fixtures, 'nic_roster.json'), 'utf8'));
   window.readXlsxRows = async (buf) => {
     const text = new TextDecoder().decode(buf);
     return { sheetName: 'Top Times(0)', rows: text.startsWith('__SC__') ? artyRows.sc : artyRows.lc };

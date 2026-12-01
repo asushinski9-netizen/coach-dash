@@ -7,8 +7,9 @@
 // fake Sheet (SpreadsheetApp mock) - the loop wiring is exactly what this version changes.
 //
 // GS_FILE=/path/to/file.gs overrides the file under test (path no longer hard-coded).
+const { root } = require('../helpers/paths');
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const GS = process.env.GS_FILE || path.join(__dirname, 'apps_script_v2.2.4.gs');
+const GS = process.env.GS_FILE || path.join(root, 'backend/apps_script_v2.2.4.gs');
 
 let failures = 0;
 const check = (d, c) => { console.log(c ? 'PASS -' : 'FAIL -', d); if (!c) failures++; };

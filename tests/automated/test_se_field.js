@@ -23,10 +23,11 @@
 // a Google Sheet with a plain-text-formatted date column, which is what formatDob()'s
 // string-splitting branch is actually for), so Utilities is never invoked.
 
+const { root } = require('../helpers/paths');
 const fs = require('fs');
 const path = require('path');
 
-const src = fs.readFileSync(path.join(__dirname, 'apps_script_v2.2.3.gs'), 'utf8');
+const src = fs.readFileSync(path.join(root, 'archive/backend/apps_script_v2.2.3.gs'), 'utf8');
 
 // Strip only what would throw due to missing GAS globals if evaluated: doGet() (uses
 // PropertiesService/ContentService), buildPayload()/buildOutput() (use SpreadsheetApp),

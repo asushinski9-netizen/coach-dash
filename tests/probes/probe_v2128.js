@@ -1,14 +1,14 @@
 // probe_v2128.js - v2.12.8: SE import must never lose a swimming result; remembered overrides;
 // "keep both" for a heat+final conflict; results-on-file count line; same-time-repeat flag.
+const { indexFile, qualifyingTimes } = require('../helpers/paths');
 const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
-const dir = process.env.FIXTURE_DIR || __dirname;
-const html = fs.readFileSync(path.join(__dirname, process.env.INDEX_FILE || 'index.html'), 'utf8');
+const html = fs.readFileSync(indexFile, 'utf8');
 let failures = 0;
 const check = (d, c) => { console.log(c ? 'PASS -' : 'FAIL -', d); if (!c) failures++; };
 const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/', beforeParse(w) {
-  w.localStorage.setItem('coach_COUNTY_QT_FULL', fs.readFileSync(path.join(dir, 'county_qt.json'), 'utf8'));
-  w.localStorage.setItem('coach_REGIONAL_QT_FULL', fs.readFileSync(path.join(dir, 'regional_qt.json'), 'utf8'));
+  w.localStorage.setItem('coach_COUNTY_QT_FULL', fs.readFileSync(path.join(qualifyingTimes, 'county_qt.json'), 'utf8'));
+  w.localStorage.setItem('coach_REGIONAL_QT_FULL', fs.readFileSync(path.join(qualifyingTimes, 'regional_qt.json'), 'utf8'));
 } });
 const w = dom.window, doc = w.document;
 const P = (t, d, src, extra) => ({ event: '50 Free', course: 'S', time: t, ...(d ? { date: d } : {}), ...(src ? { source: src } : {}), ...(extra || {}) });

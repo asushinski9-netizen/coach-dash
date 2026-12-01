@@ -7,9 +7,10 @@
 // record's data, and Delete removed BOTH. Ids must be unique; existing duplicates are repaired on load.
 // Also (UAT general i): the Manage Data status line ("Cleared all swimmers") must not linger when another
 // operation (Sync, SE import) is started from that modal.
-const fs = require('fs'), path = require('path');
+const { indexFile } = require('../helpers/paths');
+const fs = require('fs');
 const { JSDOM } = require('jsdom');
-const html = fs.readFileSync(path.join(__dirname, process.env.INDEX_FILE || 'index.html'), 'utf8');
+const html = fs.readFileSync(indexFile, 'utf8');
 
 let failures = 0;
 const check = (d, c) => { console.log(c ? 'PASS -' : 'FAIL -', d); if (!c) failures++; };

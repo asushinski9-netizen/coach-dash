@@ -8,13 +8,13 @@
 //     hint), the summary lists swimmers whose DOB differs from the SE report, the suggested-match
 //     wording about the SE # is accurate (known-bugs #12), and accents are folded when judging
 //     whether two first names look alike.
+const { indexFile, fixtures, qualifyingTimes } = require('../helpers/paths');
 const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
-const html = fs.readFileSync(path.join(__dirname, process.env.INDEX_FILE || 'index.html'), 'utf8');
-const dir = process.env.FIXTURE_DIR || __dirname;
-const sampleRows = JSON.parse(fs.readFileSync(path.join(dir, 'se_sample_rows.json'), 'utf8'));
-const countyQt = fs.readFileSync(path.join(dir, 'county_qt.json'), 'utf8');
-const regionalQt = fs.readFileSync(path.join(dir, 'regional_qt.json'), 'utf8');
+const html = fs.readFileSync(indexFile, 'utf8');
+const sampleRows = JSON.parse(fs.readFileSync(path.join(fixtures, 'se_sample_rows.json'), 'utf8'));
+const countyQt = fs.readFileSync(path.join(qualifyingTimes, 'county_qt.json'), 'utf8');
+const regionalQt = fs.readFileSync(path.join(qualifyingTimes, 'regional_qt.json'), 'utf8');
 
 let failures = 0;
 const check = (d, c) => { console.log(c ? 'PASS -' : 'FAIL -', d); if (!c) failures++; };

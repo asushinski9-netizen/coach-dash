@@ -10,8 +10,9 @@
 // PURPOSE FOR v2.12: the suggested-match rules are due to be revisited. Changing a rule will make a
 // row below fail ON PURPOSE; update the expectation, regenerate the table, and the change is then a
 // visible, reviewed decision instead of a silent behaviour shift.
-const fs = require('fs'), path = require('path'), vm = require('vm');
-const html = fs.readFileSync(path.join(__dirname, process.env.INDEX_FILE || 'index.html'), 'utf8');
+const { indexFile } = require('../helpers/paths');
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync(indexFile, 'utf8');
 const between = (a, b) => { const s = html.indexOf(a); return html.slice(s, html.indexOf(b, s)); };
 function fn(name) { const m = new RegExp('function ' + name + '\\([^)]*\\)\\s*\\{').exec(html); let i = m.index + m[0].length, d = 1; while (d) { if (html[i] === '{') d++; else if (html[i] === '}') d--; i++; } return html.slice(m.index, i); }
 const src = fn('timeToSec') + '\n' + between('// SE PB REPORT IMPORT — parser + matcher (v2.11)', '// SE PB REPORT IMPORT — UI orchestration (v2.11)') + '\nthis.api={matchSeSwimmer,matchAllSeSwimmers};';

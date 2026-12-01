@@ -18,14 +18,15 @@
 // not intended to become a permanent suite — matches the precedent probe_fixes.js (v2.7),
 // probe_backup_restore.js (v2.8), and probe_se_field.js (v2.9) all set.
 
+const { indexFile, fixtures, qualifyingTimes } = require('../helpers/paths');
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
 
-const html = fs.readFileSync(path.join(__dirname, process.env.INDEX_FILE || 'index.html'), 'utf8');
-const swimmers = fs.readFileSync(path.join(process.env.FIXTURE_DIR || __dirname, 'swimmers_pb.json'), 'utf8');
-const countyQt = fs.readFileSync(path.join(process.env.FIXTURE_DIR || __dirname, 'county_qt.json'), 'utf8');
-const regionalQt = fs.readFileSync(path.join(process.env.FIXTURE_DIR || __dirname, 'regional_qt.json'), 'utf8');
+const html = fs.readFileSync(indexFile, 'utf8');
+const swimmers = fs.readFileSync(path.join(fixtures, 'swimmers_pb.json'), 'utf8');
+const countyQt = fs.readFileSync(path.join(qualifyingTimes, 'county_qt.json'), 'utf8');
+const regionalQt = fs.readFileSync(path.join(qualifyingTimes, 'regional_qt.json'), 'utf8');
 
 let failures = 0;
 function check(desc, cond) {

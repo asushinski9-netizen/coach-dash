@@ -19,11 +19,14 @@
 // the parsing/zip-walking code under test is identical either way; only the platform primitive
 // for decompression differs, which is one documented line in XLSX_BROWSER_DEPS.
 
-const fs = require('fs'), path = require('path'), zlib = require('zlib'), vm = require('vm');
+const { indexFile, fixtures } = require('../helpers/paths');
+const fs = require('fs'), zlib = require('zlib'), vm = require('vm');
+const path = require('node:path');
+const os = require('node:os');
 const { execFileSync } = require('child_process');
 const { JSDOM } = require('jsdom');
 
-const html = fs.readFileSync(path.join(__dirname, process.env.INDEX_FILE || 'index.html'), 'utf8');
+const html = fs.readFileSync(indexFile, 'utf8');
 const ALL_EVENTS = ['50 Free','100 Free','200 Free','400 Free','800 Free','1500 Free','50 Back','100 Back','200 Back','50 Breast','100 Breast','200 Breast','50 Fly','100 Fly','200 Fly','100 IM','200 IM','400 IM'];
 
 function extractBetween(text, startMarker, endMarker) {
@@ -54,13 +57,18 @@ const A = sandbox.api;
 let failures = 0;
 const check = (d, c) => { console.log(c ? 'PASS -' : 'FAIL -', d); if (!c) failures++; };
 
-const UP = process.env.SE_SAMPLE_DIR || '/mnt/user-data/uploads/';
+const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+const sampleDir = process.env.SE_SAMPLE_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'coach-xlsx-'));
+if (!process.env.SE_SAMPLE_DIR) {
+  process.on('exit', () => fs.rmSync(sampleDir, { recursive: true, force: true }));
+  execFileSync(python, [path.join(__dirname, '../helpers/make_sample_xlsx.py'), sampleDir, '--fixtures', fixtures]);
+}
 function groundTruthRows(file) {
-  return JSON.parse(execFileSync('python3', ['-c', `
-import json, openpyxl
-ws = openpyxl.load_workbook("${UP}${file}").worksheets[0]
+  return JSON.parse(execFileSync(python, ['-c', `
+import json, sys, openpyxl
+ws = openpyxl.load_workbook(sys.argv[1]).worksheets[0]
 print(json.dumps([[('' if c.value is None else str(c.value)) for c in r] for r in ws.iter_rows()]))
-`]).toString());
+`, path.join(sampleDir, file)]).toString());
 }
 const scRows = groundTruthRows('ALL_COMPETITIVE_SHORT_COURSE_-_Copy.xlsx');
 const lcRows = groundTruthRows('ALL_COMPETITIVE_LONG_COURSE_-_Copy.xlsx');
@@ -225,8 +233,8 @@ const nodeDeps = {
 };
 
 async function part3() {
-  const scBytes = fs.readFileSync(UP + 'ALL_COMPETITIVE_SHORT_COURSE_-_Copy.xlsx');
-  const lcBytes = fs.readFileSync(UP + 'ALL_COMPETITIVE_LONG_COURSE_-_Copy.xlsx');
+  const scBytes = fs.readFileSync(path.join(sampleDir, 'ALL_COMPETITIVE_SHORT_COURSE_-_Copy.xlsx'));
+  const lcBytes = fs.readFileSync(path.join(sampleDir, 'ALL_COMPETITIVE_LONG_COURSE_-_Copy.xlsx'));
 
   const scRead = await A.readXlsxRows(scBytes, nodeDeps);
   check('reader opens the real SC file with no exception', Array.isArray(scRead.rows) && scRead.rows.length > 0);
