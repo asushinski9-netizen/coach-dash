@@ -1,8 +1,8 @@
-# Coach Dashboard — Architecture (v2.12)
+# Coach Dashboard — Architecture
 
 ## Overview
 
-Single HTML file (`index.html`, ~5,510 lines, ~316 KB). No build step, no runtime dependencies: vanilla JS in the page itself. All state lives in `localStorage`. Three independent data sources — Swimmers (Google Sheets sync), County QT, Regional QT (GitHub sync) — each syncable, uploadable, downloadable and clearable from one "📤 Manage Data" modal, plus a "🗄️ Full Backup & Restore" card (v2.8) and, new in v2.11, a "🏁 SE PB Report Import" card that opens its own wizard modal.
+Single HTML file ([index.html](../index.html)). No build step, no runtime dependencies: vanilla JS in the page itself. All state lives in `localStorage`. Three independent data sources — Swimmers (Google Sheets sync), County QT, Regional QT (GitHub sync) — each syncable, uploadable, downloadable and clearable from one "📤 Manage Data" modal, plus a "🗄️ Full Backup & Restore" card (v2.8) and, new in v2.11, a "🏁 SE PB Report Import" card that opens its own wizard modal.
 
 The Overview tab is the default tab. County/Regional/editor tabs render lazily on first switch.
 
@@ -154,7 +154,7 @@ Writers of SWIMMERS (all validated + write-checked):
 
 ## Testing
 
-All dev-time, Node + jsdom; none ship with the dashboard. Run from a folder containing `index.html` and the fixtures. Paths are configurable: `INDEX_FILE`, `FIXTURE_DIR`, `SE_SAMPLE_DIR` (the folder holding the two Bob/Bib sample `.xlsx`; `GS_FILE` for the Apps Script test).
+Run `npm test` from the repository root. The [testing instructions](../README.md#testing) describe setup and path overrides. The [runner](../tests/run.js) lists every suite. The following table describes the core data and sync checks. The v2.12.8–11 and v2.13 regression probes live in [tests/probes](../tests/probes/).
 
 | File | Checks | Covers |
 |---|---|---|
@@ -168,9 +168,9 @@ All dev-time, Node + jsdom; none ship with the dashboard. Run from a folder cont
 | `probe_stage2.js` | 38 | shared name key, collision stop, matcher DOB/wording/accents, summary |
 | `probe_ids.js` | 20 | unique ids, repair on load, stale Manage Data status |
 | `probe_dobmatch.js` | 31 | DOB-aware matching, notes, Keep/Hide/Remove |
-| `probe_se_field.js`, `test_se_field.js`, `probe_backup_restore.js` | — | earlier sessions' probes (not re-run; `test_se_field.js` targets `apps_script_v2.2.3.gs`) |
+| `probe_se_field.js`, `test_se_field.js` | 46 + 15 | Earlier frontend and backend field checks. The backend suite reads [v2.2.3](../archive/backend/apps_script_v2.2.3.gs). |
 
-Conventions: extract pure logic from the shipped file by text markers; the Apps Script test strips only GAS-only functions and supplies `Utilities`/`SpreadsheetApp` stubs (create `Date` objects **inside** the vm sandbox: `instanceof Date` is false across realms); jsdom has no layout/`@media`/native scroll. Process rules: see `coach_dashboard_handover.md` Section 7 (tests first and shown red; reproduce bugs first; measure before optimising; visible build markers).
+Conventions: extract pure logic from the shipped file by text markers; the Apps Script test strips only GAS-only functions and supplies `Utilities`/`SpreadsheetApp` stubs (create `Date` objects **inside** the vm sandbox: `instanceof Date` is false across realms); jsdom has no layout/`@media`/native scroll. Process rules: see the [development instructions](../CLAUDE.md) (tests first and shown red; reproduce bugs first; measure before optimising; visible build markers).
 
 
 ---
@@ -200,4 +200,4 @@ Review rows use `.se-row-name` / `.se-row-buttons` (+ `.fbtn` nowrap) and `.se-n
 ### Roster tab and its charts (v2.13.7 / v2.13.8) - restored after a sandbox reset
 - **Roster (v2.13.7):** `#tab-roster`; the same swimmer cards as County/Regional (`.swimmer-card`, `toggleSwimmer`, `toggleCollapseAll('roster')`, `collapseAllState.roster`), collapsed by default, with a profile strip and ALL swimming results when expanded. `getRosterModel()` returns `{rows, excluded, activeFilters, total, chart}`; precedence hidden > Former > filter-removed, so every swimmer is a card or listed once in the footer (the County footer, reused via `buildFooterNote(..., headline)`). Flags `noSE / noResults / possibleDup / hidden / former` appear as Outside / Consideration / neutral pills; Sort has 8 keys with per-key default direction (blanks last for SE # and Most recent result). Phone: Overview and Roster each take a tab row; Competition/Source columns hidden (`.rs-hide-mobile`). `renderOverview()` ends with a hook that refreshes an open Roster.
 - **Charts (v2.13.8):** one selection model, `rosterExcl = {gender, squad, age}` (sets of struck-out categories). `rosterDropdownValue(dim)` derives the dropdown ('' = all, a value = only that one, `'__custom'` = a mix); `reconcileRosterDropdowns()` treats a dropdown that no longer matches as the user's newer intent; chart/chip clicks go through `toggleRosterChartKey(dim, key)`, which syncs the dropdowns first. Pie and chip counts use every filter EXCEPT their own dimension (`model.chart.counts`). `renderCompChart(chartId, title, items, cfg)` takes optional `{excluded, toggleFn, arcClick}`; without `cfg` it is exactly Overview's. Phone: pies hidden, five chips (Boys, Girls, Junior, Senior, Development). `coach_ROSTER_CHARTS_HIDDEN` remembers the collapsed strip.
-- **Testing practice:** `run_all_tests.sh` now takes ~5 minutes, over the 300 s tool limit when polled badly; run suites in two parallel batches inside one call. **Commit after every working step** (a sandbox reset once lost an uncommitted release).
+- Run the complete suite with `npm test`. Follow the [development workflow](../CLAUDE.md) for regression tests and commits.

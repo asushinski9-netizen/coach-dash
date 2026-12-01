@@ -3,6 +3,9 @@
 ## Unreleased — repository reorganisation
 
 - Consolidated the issue register and retained the detailed release notes, patch files and original handover in the archive.
+- Moved the current Apps Script to `backend/` and preserved both earlier versions.
+- Restored the release probes, workbook generator, synthetic fixtures and manual UAT scripts from the v2.13.8 patch.
+- Added a single regression command for local use and pull-request CI.
 
 ## v2.13.1–v2.13.8
 

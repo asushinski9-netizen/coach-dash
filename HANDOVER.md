@@ -8,34 +8,16 @@
 | Google Apps Script | v2.2.4 |
 | Apps Script build | 2.2.4-b5 |
 | Apps Script payload | v2.4 |
-| Last reported automated baseline | 979 checks, 0 failures |
-| Last reported coach UAT | Passed through v2.13.8 |
+| Automated baseline | 1,040 checks passed across 20 suites in a fresh clone |
+| Coach UAT | Previously reported through v2.13.8 |
 
-The reported testing baseline has not yet been independently reproduced following repository reorganisation.
+## 2. Repository reorganisation
 
-Read `CLAUDE.md` for permanent development instructions.
+Work is on `repo-cleanup`. The issue register and changelog summarise active work and shipped fixes. Original handovers, patches, older backend versions and earlier UAT scripts are in [archive](archive/). The active Apps Script is [v2.2.4](backend/apps_script_v2.2.4.gs). Tests, probes, generated-workbook tooling, synthetic fixtures and current-release coach scripts live in [tests](tests/).
 
-## 2. Current development activity
+The release patch supplied the missing suites, synthetic rows and roster, workbook generator and manual scripts. The current dashboard matched the patch’s target blob before recovery. The older SE field backend test deliberately exercises archived v2.2.3.
 
-Repository reorganisation on branch `repo-cleanup`.
-
-Completed:
-- Created repository folder structure.
-- Moved technical reference documentation into `docs/`.
-- Created `CLAUDE.md`.
-- Reviewed current swimmer datasets; repository owner confirmed that names, DOBs, membership numbers and swimming results are synthetic.
-
-Outstanding:
-- Consolidate documentation.
-- Update README and file references.
-- Reorganise backend, tests and fixtures.
-- Review historical patches and obsolete files.
-- Restore missing test helpers.
-- Establish a reproducible automated testing baseline.
-- Configure GitHub Actions.
-- Review potential historical personal data in Git commits.
-
-No functional application changes are intended during repository reorganisation.
+The owner confirmed the current test datasets are synthetic. The historical-data review remains open under local issue 16.
 
 ## 3. Recently delivered functionality
 
@@ -122,26 +104,17 @@ Requires coach decisions before implementation:
 
 ## 6. Testing and release checkpoints
 
-- Last reported baseline: 979 checks, zero failures.
-- Reproduce the available baseline before functional development.
-- Run affected suites during development and the full available suite before release.
-- Complete manual UAT for browser and layout changes.
-- Preserve the embedded logo.
+| Stage | Observed result |
+|---|---|
+| Starting branch at `247a71f` | 7 of 17 suites exited successfully. Stale assertions and absent import samples prevented a clean run. |
+| Recovered release tests before relocation | All 979 checks passed across the original 18 suites. |
+| Clean clone after relocation | `npm test` passed 1,040 checks in 20 suites, including 46 frontend and 15 v2.2.3 backend field checks beyond the release suite. |
+| Runner failure handling | Running the manifest with missing suite files returned a nonzero exit code. |
+| Static deployment paths | Local HTTP GETs returned 200 and matched the starting bytes for the dashboard and both root QT files. The current Apps Script also matched its starting blob. |
 
-Expected logo SHA-256 for the line containing `const LOGO_DATA_URI`:
+Follow the [testing instructions](README.md#testing) for a fresh checkout. The [GitHub Actions workflow](.github/workflows/tests.yml) runs the same command. See the pull request’s Checks tab for the hosted result.
 
-`501b76d31b1c5e3d49aaabb39dd4e4ae752d5fb0915a27e49a4ccf72b35b142f`
-
-Verify against the repository before making application changes.
-
-### Missing test resources referenced in older documentation
-
-- `run_all_tests.sh`
-- `make_sample_xlsx.py`
-- `nic_rows.json`
-- `nic_roster.json`
-
-Restore or replace these as appropriate during test reorganisation. Do not assume the historical test commands currently work.
+The embedded logo line was verified against SHA-256 `501b76d31b1c5e3d49aaabb39dd4e4ae752d5fb0915a27e49a4ccf72b35b142f`. The cleanup involved no browser layout edits. Coach UAT and a live Sheets sync were not repeated for this branch.
 
 ## 7. Reference documentation
 
@@ -154,13 +127,11 @@ Consult only documents relevant to the current task:
 - `docs/se-matching-scenarios.md`
 - `docs/se-pb-import-and-history-plan.md`
 
-The original `coach_dashboard_handover.md` and `session-log.md` are retained during documentation consolidation.
+The [archived release handover](archive/session-logs/coach_dashboard_handover.md) and [session log](archive/session-logs/session-log.md) preserve earlier decisions. Their commands refer to historical layouts.
 
 ## 8. Recommended next action
 
-Complete repository reorganisation and establish a reproducible testing baseline before resuming feature development.
-
-The next recommended functional release is the Data tab and synchronisation message redesign (#23), followed by warning acknowledgement (#14).
+Review the cleanup pull request and its checks. Merge requires the repository owner’s approval. The next functional release is the Data tab and sync message redesign (local issue 23), followed by warning acknowledgement (14). Confirm warning priorities with the coach before implementation.
 
 ## 9. Handover maintenance
 

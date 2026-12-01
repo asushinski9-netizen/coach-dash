@@ -36,16 +36,19 @@ Load additional documentation only when relevant to the task.
 | [Architecture](docs/architecture.md) | Technical architecture and implementation |
 | [Data schema](docs/data-schema.md) | Data structures and integration contracts |
 | [Project brief](docs/project-brief.md) | Project goals and scope |
-| [Known bugs and fixes](docs/known-bugs-and-fixes.md) | Known issues and resolved defects |
+| [Issue register](docs/known-bugs-and-fixes.md) | Active issues, decisions and resolved local issue IDs |
+| [Changelog](CHANGELOG.md) | Release summaries and links to detailed historical records |
 | [Swimmer matching scenarios](docs/se-matching-scenarios.md) | Identity and matching rules |
 | [SE import and history](docs/se-pb-import-and-history-plan.md) | Swim England import and results history |
+
+The SE import plan preserves the original design and release sequence. Its references to `coach_dashboard_handover.md` and `session-log.md` point to the [archived release handover](archive/session-logs/coach_dashboard_handover.md) and [session log](archive/session-logs/session-log.md).
 
 ## Application components
 
 | Component | Purpose |
 |---|---|
 | `index.html` | Self-contained dashboard application |
-| Google Apps Script | Google Sheets integration |
+| [Apps Script v2.2.4](backend/apps_script_v2.2.4.gs) | Current Google Sheets integration, build 2.2.4-b5 |
 | `county_qt.json` | County qualifying times |
 | `regional_qt.json` | Regional qualifying times |
 | `package.json` | Development and testing dependencies |
@@ -60,9 +63,19 @@ The application runs directly in the browser without a production build step. It
 
 ## Testing
 
-Automated regression tests use Node.js and jsdom. Manual user acceptance testing covers browser behaviour, layout and coach workflows.
+Use Node 24.22.3 (also recorded in `.nvmrc`) and Python 3.12. From the repository root, with a Python virtual environment active, run:
 
-Refer to HANDOVER.md for the current testing baseline and outstanding testing activities.
+```sh
+npm ci --ignore-scripts
+python -m pip install -r tests/requirements.txt
+npm test
+```
+
+The runner executes 20 suites, prints assertion counts per suite and exits unsuccessfully for a failed assertion, a timeout, a crash or an empty suite. The import tests generate short- and long-course workbooks from synthetic rows in a temporary directory. The POSIX entry point `./run_all_tests.sh` runs the same suite.
+
+To run a single suite, for example, use `node tests/automated/test_se_import_core.js`. Optional overrides include `PYTHON` for the interpreter, `INDEX_FILE` for the dashboard, `GS_FILE` for the v2.2.4 Apps Script, `FIXTURE_DIR` for a custom fixture directory including both QT files, and `SE_SAMPLE_DIR` for prebuilt sample workbooks.
+
+See the [handover](HANDOVER.md) for measured results, the [manual coach scripts](tests/manual/) for browser UAT and the [regression workflow](.github/workflows/tests.yml) for CI configuration.
 
 ## Security and privacy
 

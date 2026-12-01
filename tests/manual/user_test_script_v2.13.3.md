@@ -18,7 +18,7 @@ Run an SE import that shows Time conflicts, Probable duplicates and (if you can)
 - [ ] **1.7** Bottom note: "Nothing to import. 15 result(s) already match what's in the dashboard." and, when something will happen, "replace N time(s) in the dashboard with the SE report's", "remove N repeated dashboard result(s)".
 
 ## Part 2 - "your" is gone where it meant the swimmer
-- [ ] **2.1** The Time conflicts explainer says "the SE report and the dashboard both have a swim on the same date...", "'Keep existing' leaves the dashboard time...", "'Use SE report' replaces the dashboard time...". 
+- [ ] **2.1** The Time conflicts explainer says "the SE report and the dashboard both have a swim on the same date...", "'Keep existing' leaves the dashboard time...", "'Use SE report' replaces the dashboard time...".
 - [ ] **2.2** The Probable duplicates explainer says "leaves the existing record untouched".
 - [ ] **2.3** In the auto-matched box (when a nickname differs): "the name in the dashboard is never changed".
 - [ ] **2.4** Phrases that address YOU are still natural: "Tick it only if you're confident...", "Choose your club's Short Course and/or Long Course export(s)".
