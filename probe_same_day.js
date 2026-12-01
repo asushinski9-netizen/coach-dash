@@ -162,7 +162,7 @@ setTimeout(async () => {
   check('E3e an older script (no build, version 2.3) is labelled as such and the history check is off', /older script/.test(st.textContent) && /history check off/.test(st.textContent));
   st = await runSync({ version: '2.4', build: '<img src=x onerror="window.__x=true">', swimmers: bobPayload });
   check('E3f a hostile build string is not shown', st.children.length === 0 && !/<img/.test(st.textContent) && /older script|unknown/.test(st.textContent));
-  check('E3g the page title carries the build (v2.12.11) so a stale cached file is obvious', /<title>[^<]*v2\.12\.11/.test(html));
+  check('E3g the page title carries the build (v2.13.x) so a stale cached file is obvious', /<title>[^<]*v2\.13\.\d+/.test(html));
   window.__x = false;
   const evil = [
     { ...warn, name: '<img src=x onerror="window.__x=true">' },

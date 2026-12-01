@@ -117,14 +117,14 @@ setTimeout(async () => {
   check('E8 an exact match is unchanged: auto-matched, no mismatch', m.status === 'matched-se' && !m.dobMismatch);
 
   // ── F. accent folding in first-name similarity only ─────────────────────
-  const seArty = { surname: 'Sushinski', forename: 'Artyom', fullName: 'Artyom Sushinski', dob: '2014-09-22', gender: 'Boys', se: '9990999' };
-  m = window.matchSeSwimmer(seArty, [sw('r', 'Artyóm Sushinski', '2014-09-22', 'Boys')]);
-  check('F1 Artyóm vs Artyom: now a LIKELY match (was needs-review)', m.status === 'confirm' && m.confidence === 'high');
-  m = window.matchSeSwimmer(seArty, [sw('r', 'Art\u0079\u006f\u0301m Sushinski', '2014-09-22', 'Boys')]);
+  const seNic = { surname: 'Marlowe', forename: 'Nicholas', fullName: 'Nicholas Marlowe', dob: '2014-09-22', gender: 'Boys', se: '7000001' };
+  m = window.matchSeSwimmer(seNic, [sw('r', 'Nichólas Marlowe', '2014-09-22', 'Boys')]);
+  check('F1 Nichólas vs Nicholas: now a LIKELY match (was needs-review)', m.status === 'confirm' && m.confidence === 'high');
+  m = window.matchSeSwimmer(seNic, [sw('r', 'Nich\u006f\u0301las Marlowe', '2014-09-22', 'Boys')]);
   check('F2 a decomposed accent is folded the same way', m.status === 'confirm' && m.confidence === 'high');
-  m = window.matchSeSwimmer(seArty, [sw('r', 'Artyóm Sushinski', '2014-09-22', 'Boys')]);
+  m = window.matchSeSwimmer(seNic, [sw('r', 'Nichólas Marlowe', '2014-09-22', 'Boys')]);
   check('F3 ...but it is still only a SUGGESTION: folding never makes a name auto-match', m.status !== 'matched-name' && m.status !== 'matched-se');
-  m = window.matchSeSwimmer(seArty, [sw('r', 'Robert Sushinski', '2014-09-22', 'Boys')]);
+  m = window.matchSeSwimmer(seNic, [sw('r', 'Robert Marlowe', '2014-09-22', 'Boys')]);
   check('F4 an unrelated first name is still low confidence', m.status === 'confirm' && m.confidence === 'low');
 
   // ── G. wizard: wording (#12), DOB mismatch in review and summary ─────────

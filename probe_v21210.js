@@ -13,11 +13,11 @@ const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/
 const w = dom.window, doc = w.document;
 const P = (t, d, src, extra) => ({ event: '200 Free', course: 'S', time: t, ...(d ? { date: d } : {}), ...(src ? { source: src } : {}), ...(extra || {}) });
 const hdr = ['Rank', 'Event', 'Best Time', 'P/F/T', 'Date', 'Meet Name'];
-const seRows = (t, d) => [hdr, ['Jina, Amy: 12/10/2014  (Open/Girl 11) 1234567', '', '', '', '', ''], ['1', '200 Free', t + 'S', 'F', d, 'PSC SUMMER 26']];
+const seRows = (t, d) => [hdr, ['Jina, Amy: 14/08/2014  (Open/Girl 11) 1234567', '', '', '', '', ''], ['1', '200 Free', t + 'S', 'F', d, 'PSC SUMMER 26']];
 const file = new w.File(['x'], 'sc.xlsx');
 const setFiles = (el, f) => Object.defineProperty(el, 'files', { value: Object.assign({ length: f.length, item: i => f[i] }, f), configurable: true });
 async function load(pbs, rows) {
-  w.eval('SWIMMERS=' + JSON.stringify([{ id: 'a', name: 'Amy Jina', dob: '2014-10-12', gender: 'Girls', source: 'sheet', se: '1234567', pbs }]));
+  w.eval('SWIMMERS=' + JSON.stringify([{ id: 'a', name: 'Amy Jina', dob: '2014-08-14', gender: 'Girls', source: 'sheet', se: '1234567', pbs }]));
   w.readXlsxRows = async () => ({ sheetName: 'x', rows });
   w.showSeImportModal(); setFiles(doc.getElementById('seImportFileInput'), [file]); await w.handleSeImportFileChange();
   return w.eval('_seImport.matches[0]');
@@ -64,15 +64,15 @@ setTimeout(async () => {
   const o = w.seComputeOutcomes(m).find(x => x.outcome === 'conflict');
   w.seSetDecision(w.seDecisionKey('1234567', o), 'incomingx');
   const applyBtn = () => [...doc.querySelectorAll('#seImportBody button')].find(x => /Apply Import/.test(x.textContent));
-  check('preview says the repeated on-file result will be removed, Apply is live', applyBtn().disabled === false && /remove 1 repeated on-file result/.test(body()));
+  check('preview says the repeated on-file result will be removed, Apply is live', applyBtn().disabled === false && /remove 1 repeated dashboard result/.test(body()));
   w.seApplyImport(); const rs = w.eval('_seImport.result');
   const e = pbsNow();
   check('Amy ends with ONE swim: 3:11.36 on 5 Jul 2026 (SE), the 29 Nov copy is gone', e.length === 1 && e[0].time === '3:11.36' && e[0].date === '2026-07-05' && e[0].source === 'se');
   check('the SE entry remembers the replaced time AND the removed row', JSON.stringify(e[0].replaced) === '["3:13.52"]' && JSON.stringify(e[0].removed) === '[{"date":"2025-11-29","time":"3:13.52"}]');
   check('summary: 1 conflict updated, 1 repeated result removed, bucket sum still balances', rs.conflictsUpdated === 1 && rs.othersRemoved === 1 && rs.added + rs.datesCorrected + rs.unchanged + rs.duplicatesSkipped + rs.conflictsKept + rs.conflictsUpdated + rs.conflictsBoth === 1);
-  check('results line shows 2 -> 1 (-1) with no mismatch warning, and the summary says what was removed', /Swimming results on file: 2 → 1 \(-1\)/.test(body()) && !/did not change by the number/.test(body()) && /repeated on-file result\(s\) removed/.test(body()));
+  check('results line shows 2 -> 1 (-1) with no mismatch warning, and the summary says what was removed', /Swimming results in the dashboard: 2 → 1 \(-1\)/.test(body()) && !/did not change by the number/.test(body()) && /repeated dashboard result\(s\) removed/.test(body()));
   w.hideSeImportModal();
-  const sheet = [{ id: 'a', name: 'Amy Jina', dob: '2014-10-12', gender: 'Girls', source: 'sheet', se: '1234567', pbs: [P('3:13.52', '2025-11-29'), P('3:13.52', '2026-07-05')] }];
+  const sheet = [{ id: 'a', name: 'Amy Jina', dob: '2014-08-14', gender: 'Girls', source: 'sheet', se: '1234567', pbs: [P('3:13.52', '2025-11-29'), P('3:13.52', '2026-07-05')] }];
   const st = w.mergeSwimmers(sheet, 'keep', { sourceIsAuthoritative: true, fullHistory: true });
   check('a later Sheet sync does not bring either 3:13.52 row back', pbsNow().length === 1 && st.sePbsOverridden === 2 && st.updated === 0);
 

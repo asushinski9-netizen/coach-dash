@@ -9,7 +9,7 @@
 //
 // Covers: parseSeSheetRows() against the two real sample .xlsx files (via openpyxl, independent
 // of our own reader) and against adversarial/malformed synthetic input; combineSeParsedFiles();
-// matchSeSwimmer()/matchAllSeSwimmers() including the coach's real "Arty vs Artyom" scenario;
+// matchSeSwimmer()/matchAllSeSwimmers() including the coach's real "Nic vs Nicholas" scenario;
 // and readXlsxRows() against the same two real files plus zip-bomb/truncation/oversize hardening.
 //
 // readXlsxRows()'s real implementation calls the browser's DecompressionStream via
@@ -158,15 +158,15 @@ check('parseSeDate rejects an impossible date and accepts a real leap day', A.pa
 check('parseSeTime rejects a missing course letter and a zero time', A.parseSeTime('36.97') === null && A.parseSeTime('0.00S') === null);
 
 // ════════════════════════════════════════════════════════════════════════
-// PART 2 — matching, including the coach's real "Arty vs Artyom" scenario
+// PART 2 — matching, including the coach's real "Nic vs Nicholas" scenario
 // ════════════════════════════════════════════════════════════════════════
 const mk = (name, dob, gender, se) => ({ name, dob, gender, ...(se ? { se } : {}) });
 const seOf = (surname, forename, dob, gender, se) => ({ surname, forename, fullName: `${forename} ${surname}`, dob, gender, se });
 
-let r = A.matchSeSwimmer(seOf('Sushinski', 'Artyom', '2014-03-03', 'Boys', '5550001'), [mk('Arty Sushinski', '2014-03-03', 'Boys', '5550001')]);
-check('real-world case: SE # match wins even though the GALA sheet name ("Arty") differs from SE\'s ("Artyom") - auto, flagged nameDiffers', r.status === 'matched-se' && r.nameDiffers === true);
-r = A.matchSeSwimmer(seOf('Sushinski', 'Artyom', '2014-03-03', 'Boys', '5550001'), [mk('Arty Sushinski', '2014-03-03', 'Boys')]);
-check('Arty vs Artyom with no SE # yet on the roster -> confirm, HIGH confidence (never auto-applied)', r.status === 'confirm' && r.confidence === 'high');
+let r = A.matchSeSwimmer(seOf('Marlowe', 'Nicholas', '2014-03-03', 'Boys', '5550001'), [mk('Nic Marlowe', '2014-03-03', 'Boys', '5550001')]);
+check('real-world case: SE # match wins even though the GALA sheet name ("Nic") differs from SE\'s ("Nicholas") - auto, flagged nameDiffers', r.status === 'matched-se' && r.nameDiffers === true);
+r = A.matchSeSwimmer(seOf('Marlowe', 'Nicholas', '2014-03-03', 'Boys', '5550001'), [mk('Nic Marlowe', '2014-03-03', 'Boys')]);
+check('Nic vs Nicholas with no SE # yet on the roster -> confirm, HIGH confidence (never auto-applied)', r.status === 'confirm' && r.confidence === 'high');
 r = A.matchSeSwimmer(seOf('Baker', 'Robert', '2013-10-18', 'Boys', '1234567'), [mk('Bob Baker', '2013-10-18', 'Boys')]);
 check('Bob vs Robert (same dob/surname, unrelated first name) -> confirm, LOW confidence', r.status === 'confirm' && r.confidence === 'low');
 r = A.matchSeSwimmer(seOf('Baker', 'Bob', '2013-10-18', 'Boys', '1234567'), [mk('  bob   BAKER ', '2013-10-18', 'Boys')]);
@@ -196,7 +196,7 @@ check('"Mary" vs "Mary Jane" -> confirm HIGH (first name token matches)', r.stat
 // way to 'unmatched' with an unhelpful "no match at all" reason - even though three of four
 // signals (surname, dob, gender) genuinely agreed. Fixed: such a candidate is deprioritised,
 // not excluded - only dropped in favour of an alternative that has NO conflicting SE # at all.
-r = A.matchSeSwimmer(seOf('Taylor', 'Robert', '2014-10-12', 'Boys', '9990001'), [mk('Dave Taylor', '2014-10-12', 'Boys', '5551111')]);
+r = A.matchSeSwimmer(seOf('Taylor', 'Robert', '2014-08-14', 'Boys', '9990001'), [mk('Dave Taylor', '2014-08-14', 'Boys', '5551111')]);
 check('same surname+dob+gender, differing forename, roster already has a DIFFERENT SE # on file, and NO alternative candidate exists -> still offered as confirm (not unmatched)',
   r.status === 'confirm' && r.swimmer.name === 'Dave Taylor');
 check('...and the reason names the existing conflicting SE # so the coach can judge it, rather than hiding the conflict', /5551111/.test(r.reason));

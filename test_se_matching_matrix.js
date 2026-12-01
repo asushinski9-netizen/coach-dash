@@ -18,35 +18,35 @@ const src = fn('timeToSec') + '\n' + between('// SE PB REPORT IMPORT — parser 
 const sb = { ALL_EVENTS: ['50 Free'], console, TextDecoder, Uint8Array, DataView }; vm.createContext(sb); vm.runInContext(src, sb);
 const { matchSeSwimmer, matchAllSeSwimmers } = sb.api;
 
-// The SE report says: "Sushinski, Artyom: 22/09/2014 (Boy 11) 9990999"
-const SE = (forename, se = '9990999') => ({ forename, surname: 'Sushinski', fullName: `${forename} Sushinski`, dob: '2014-09-22', gender: 'Boys', se });
+// The SE report says: "Marlowe, Nicholas: 22/09/2014 (Boy 11) 7000001"
+const SE = (forename, se = '7000001') => ({ forename, surname: 'Marlowe', fullName: `${forename} Marlowe`, dob: '2014-09-22', gender: 'Boys', se });
 const R = (name, o = {}) => ({ name, dob: '2014-09-22', gender: 'Boys', ...o });
-const SAME = '9990999';
+const SAME = '7000001';
 const scenarios = [
-  ['A', 'SE # matches; DOB and gender match; first name differs (Arty on dashboard, Artyom on SE)', SE('Artyom'), [R('Arty Sushinski', { se: SAME })], 'auto', 'matched-se'],
-  ['B', 'SE # matches; DOB and gender match; name identical', SE('Artyom'), [R('Artyom Sushinski', { se: SAME })], 'auto', 'matched-se'],
-  ['C', 'SE # matches and name matches, but date of birth differs', SE('Artyom'), [R('Artyom Sushinski', { se: SAME, dob: '2014-22-09' })], 'suggested', 'confirm low'],
-  ['D', 'SE # matches, but gender differs', SE('Artyom'), [R('Artyom Sushinski', { se: SAME, gender: 'Girls' })], 'suggested', 'confirm low'],
-  ['E', 'No SE # on dashboard; first name similar (Arty / Artyom); DOB and gender match', SE('Artyom'), [R('Arty Sushinski')], 'suggested', 'confirm high'],
-  ['F', 'No SE # on dashboard; name identical; DOB matches', SE('Artyom'), [R('Artyom Sushinski')], 'auto', 'matched-name'],
-  ['G', 'Name and DOB match, but the dashboard holds a DIFFERENT SE #', SE('Artyom'), [R('Artyom Sushinski', { se: '999' })], 'suggested', 'confirm low'],
-  ['H', 'Name and DOB match, but gender differs (no SE #)', SE('Artyom'), [R('Artyom Sushinski', { gender: 'Girls' })], 'suggested', 'confirm low'],
-  ['I', 'Same surname, DOB and gender; unrelated first name (Robert); no SE #', SE('Artyom'), [R('Robert Sushinski')], 'suggested', 'confirm low'],
-  ['J', 'As I, but the dashboard holds a different SE # and is the only candidate', SE('Artyom'), [R('Robert Sushinski', { se: '999' })], 'suggested', 'confirm low'],
-  ['K', 'Name identical but date of birth differs; no SE # link', SE('Artyom'), [R('Artyom Sushinski', { dob: '2014-22-09' })], 'skipped', 'unmatched'],
-  ['L', 'Similar name, DOB differs, dashboard holds a different SE #', SE('Artyom'), [R('Arty Sushinski', { dob: '2014-22-09', se: '999' })], 'skipped', 'unmatched'],
-  ['M', 'Similar name, DOB matches, gender differs (no SE #)', SE('Artyom'), [R('Arty Sushinski', { gender: 'Girls' })], 'skipped', 'unmatched'],
-  ['N', 'Two dashboard swimmers hold the same SE #', SE('Artyom'), [R('Arty Sushinski', { se: SAME }), R('Artyom Sushinski', { se: SAME })], 'skipped', 'ambiguous'],
-  ['O', 'Two dashboard swimmers with identical name and DOB (no SE #)', SE('Artyom'), [R('Artyom Sushinski'), R('artyom  sushinski')], 'skipped', 'ambiguous'],
-  ['P', 'Two candidates; only one has a similar first name (Arty / Arti)', SE('Artyom'), [R('Arty Sushinski'), R('Arti Sushinski')], 'suggested', 'confirm high'],
-  ['Q', 'Two candidates; BOTH have similar first names (Art / Arty)', SE('Artyom'), [R('Art Sushinski'), R('Arty Sushinski')], 'skipped', 'ambiguous'],
-  ['R', 'Surname spelled differently (hyphenated on dashboard: Sushinski-Jones)', SE('Artyom'), [R('Arty Sushinski-Jones')], 'skipped', 'unmatched'],
-  ['S', 'Name order swapped on dashboard ("Sushinski Arty")', SE('Artyom'), [R('Sushinski Arty')], 'skipped', 'unmatched'],
-  ['T', 'Accent difference in the first name (Artyóm vs Artyom)', SE('Artyom'), [R('Artyóm Sushinski')], 'suggested', 'confirm high'],
-  ['U', 'Dashboard name has a middle name (Artyom Alex Sushinski)', SE('Artyom'), [R('Artyom Alex Sushinski')], 'suggested', 'confirm high'],
-  ['V', 'SE report line has no SE #; name identical; DOB matches', SE('Artyom', undefined), [R('Artyom Sushinski')], 'auto', 'matched-name'],
-  ['W', 'SE report line has no SE #; similar first name; DOB matches', SE('Artyom', undefined), [R('Arty Sushinski')], 'suggested', 'confirm high'],
-  ['X', 'Nobody on the dashboard shares the date of birth', SE('Artyom'), [R('Artyom Sushinski', { dob: '2013-01-01', se: '5' })], 'skipped', 'unmatched'],
+  ['A', 'SE # matches; DOB and gender match; first name differs (Nic on dashboard, Nicholas on SE)', SE('Nicholas'), [R('Nic Marlowe', { se: SAME })], 'auto', 'matched-se'],
+  ['B', 'SE # matches; DOB and gender match; name identical', SE('Nicholas'), [R('Nicholas Marlowe', { se: SAME })], 'auto', 'matched-se'],
+  ['C', 'SE # matches and name matches, but date of birth differs', SE('Nicholas'), [R('Nicholas Marlowe', { se: SAME, dob: '2014-22-09' })], 'suggested', 'confirm low'],
+  ['D', 'SE # matches, but gender differs', SE('Nicholas'), [R('Nicholas Marlowe', { se: SAME, gender: 'Girls' })], 'suggested', 'confirm low'],
+  ['E', 'No SE # on dashboard; first name similar (Nic / Nicholas); DOB and gender match', SE('Nicholas'), [R('Nic Marlowe')], 'suggested', 'confirm high'],
+  ['F', 'No SE # on dashboard; name identical; DOB matches', SE('Nicholas'), [R('Nicholas Marlowe')], 'auto', 'matched-name'],
+  ['G', 'Name and DOB match, but the dashboard holds a DIFFERENT SE #', SE('Nicholas'), [R('Nicholas Marlowe', { se: '999' })], 'suggested', 'confirm low'],
+  ['H', 'Name and DOB match, but gender differs (no SE #)', SE('Nicholas'), [R('Nicholas Marlowe', { gender: 'Girls' })], 'suggested', 'confirm low'],
+  ['I', 'Same surname, DOB and gender; unrelated first name (Robert); no SE #', SE('Nicholas'), [R('Robert Marlowe')], 'suggested', 'confirm low'],
+  ['J', 'As I, but the dashboard holds a different SE # and is the only candidate', SE('Nicholas'), [R('Robert Marlowe', { se: '999' })], 'suggested', 'confirm low'],
+  ['K', 'Name identical but date of birth differs; no SE # link', SE('Nicholas'), [R('Nicholas Marlowe', { dob: '2014-22-09' })], 'skipped', 'unmatched'],
+  ['L', 'Similar name, DOB differs, dashboard holds a different SE #', SE('Nicholas'), [R('Nic Marlowe', { dob: '2014-22-09', se: '999' })], 'skipped', 'unmatched'],
+  ['M', 'Similar name, DOB matches, gender differs (no SE #)', SE('Nicholas'), [R('Nic Marlowe', { gender: 'Girls' })], 'skipped', 'unmatched'],
+  ['N', 'Two dashboard swimmers hold the same SE #', SE('Nicholas'), [R('Nic Marlowe', { se: SAME }), R('Nicholas Marlowe', { se: SAME })], 'skipped', 'ambiguous'],
+  ['O', 'Two dashboard swimmers with identical name and DOB (no SE #)', SE('Nicholas'), [R('Nicholas Marlowe'), R('nicholas  marlowe')], 'skipped', 'ambiguous'],
+  ['P', 'Two candidates; only one has a similar first name (Nic / Nik)', SE('Nicholas'), [R('Nic Marlowe'), R('Nik Marlowe')], 'suggested', 'confirm high'],
+  ['Q', 'Two candidates; BOTH have similar first names (Ni / Nic)', SE('Nicholas'), [R('Ni Marlowe'), R('Nic Marlowe')], 'skipped', 'ambiguous'],
+  ['R', 'Surname spelled differently (hyphenated on dashboard: Marlowe-Jones)', SE('Nicholas'), [R('Nic Marlowe-Jones')], 'skipped', 'unmatched'],
+  ['S', 'Name order swapped on dashboard ("Marlowe Nic")', SE('Nicholas'), [R('Marlowe Nic')], 'skipped', 'unmatched'],
+  ['T', 'Accent difference in the first name (Nichólas vs Nicholas)', SE('Nicholas'), [R('Nichólas Marlowe')], 'suggested', 'confirm high'],
+  ['U', 'Dashboard name has a middle name (Nicholas Alex Marlowe)', SE('Nicholas'), [R('Nicholas Alex Marlowe')], 'suggested', 'confirm high'],
+  ['V', 'SE report line has no SE #; name identical; DOB matches', SE('Nicholas', undefined), [R('Nicholas Marlowe')], 'auto', 'matched-name'],
+  ['W', 'SE report line has no SE #; similar first name; DOB matches', SE('Nicholas', undefined), [R('Nic Marlowe')], 'suggested', 'confirm high'],
+  ['X', 'Nobody on the dashboard shares the date of birth', SE('Nicholas'), [R('Nicholas Marlowe', { dob: '2013-01-01', se: '5' })], 'skipped', 'unmatched'],
 ];
 const label = { auto: 'Auto-matched', suggested: 'Suggested match', skipped: 'Skipped (not applied)' };
 let failures = 0; const rows = [];
@@ -59,10 +59,10 @@ scenarios.forEach(([id, desc, se, roster, expectCat, expectStatus]) => {
   console.log(ok ? 'PASS -' : 'FAIL -', `${id}: ${desc} -> ${label[cat]} (${got}${m.nameDiffers ? ', name differs' : ''})`);
   rows.push(`| ${id} | ${desc} | **${label[cat]}** | ${m.status}${m.confidence ? ' (' + m.confidence + ')' : ''} |`);
 });
-const two = matchAllSeSwimmers([SE('Artyom', '1'), SE('Artyom', '2')], [R('Artyom Sushinski')]);
+const two = matchAllSeSwimmers([SE('Nicholas', '1'), SE('Nicholas', '2')], [R('Nicholas Marlowe')]);
 const twoOk = two.every(x => x.match.status === 'ambiguous'); if (!twoOk) failures++;
 console.log(twoOk ? 'PASS -' : 'FAIL -', 'Y: two SE report swimmers that both resolve to the SAME dashboard swimmer -> both Skipped (ambiguous)');
 rows.push('| Y | Two swimmers in the SE report both resolve to the same dashboard swimmer | **Skipped (not applied)** | ambiguous (both) |');
-if (process.argv.includes('--table')) { console.log('\n| # | Scenario (SE report: Artyom Sushinski, 12 Oct 2014, SE # 9990999) | Result | Internal status |\n|---|---|---|---|'); rows.forEach(r => console.log(r)); }
+if (process.argv.includes('--table')) { console.log('\n| # | Scenario (SE report: Nicholas Marlowe, 12 Oct 2014, SE # 7000001) | Result | Internal status |\n|---|---|---|---|'); rows.forEach(r => console.log(r)); }
 console.log('\n' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
 process.exit(failures ? 1 : 0);

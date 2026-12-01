@@ -33,7 +33,7 @@ Names are compared after `normaliseNameKey()` (Unicode NFKC, lower-case, whitesp
    - None -> go to tier 3.
 3. **Surname + date of birth + gender tier (never auto-applied).** Candidates share date of birth and gender, and the dashboard name *ends with* the SE surname.
    - Candidates with **no** SE # on the dashboard are preferred over ones that already hold a different SE # (the "twin with their own number" case). If every candidate holds a different SE #, they are still offered, with the conflict named in the reason (a prior version dropped them to "unmatched", which was a bug).
-   - If any candidate's first name is "similar" (first word equal, or one is a prefix of the other with at least 2 letters: Arty/Artyom, Mary/Mary Jane) only those are considered, and the result is **Suggested (likely)**; otherwise **Suggested (needs review)**.
+   - If any candidate's first name is "similar" (first word equal, or one is a prefix of the other with at least 2 letters: Nic/Nicholas, Mary/Mary Jane) only those are considered, and the result is **Suggested (likely)**; otherwise **Suggested (needs review)**.
    - More than one candidate left -> **Skipped (ambiguous)**. None -> **Skipped (unmatched)**.
 4. **Cross-check across the whole report.** If two SE swimmers resolve to the *same* dashboard swimmer, both become **Skipped (ambiguous)**, so two reports can never write into one child's record.
 
@@ -43,15 +43,15 @@ Hidden and Former Swimmers are matched like anyone else. The SE report's date of
 
 ## 2. Scenario table
 
-Convention: the SE report says **Artyom Sushinski, 12 Oct 2014, Boys, SE # 1745801**.
+Convention: the SE report says **Nicholas Marlowe, 12 Oct 2014, Boys, SE # 7000001**.
 
-| # | Scenario (SE report: Artyom Sushinski, 12 Oct 2014, SE # 1745801) | Result | Internal status |
+| # | Scenario (SE report: Nicholas Marlowe, 12 Oct 2014, SE # 7000001) | Result | Internal status |
 |---|---|---|---|
-| A | SE # matches; DOB and gender match; first name differs (Arty on dashboard, Artyom on SE) | **Auto-matched** | matched-se |
+| A | SE # matches; DOB and gender match; first name differs (Nic on dashboard, Nicholas on SE) | **Auto-matched** | matched-se |
 | B | SE # matches; DOB and gender match; name identical | **Auto-matched** | matched-se |
 | C | SE # matches and name matches, but date of birth differs | **Suggested match** | confirm (low) |
 | D | SE # matches, but gender differs | **Suggested match** | confirm (low) |
-| E | No SE # on dashboard; first name similar (Arty / Artyom); DOB and gender match | **Suggested match** | confirm (high) |
+| E | No SE # on dashboard; first name similar (Nic / Nicholas); DOB and gender match | **Suggested match** | confirm (high) |
 | F | No SE # on dashboard; name identical; DOB matches | **Auto-matched** | matched-name |
 | G | Name and DOB match, but the dashboard holds a DIFFERENT SE # | **Suggested match** | confirm (low) |
 | H | Name and DOB match, but gender differs (no SE #) | **Suggested match** | confirm (low) |
@@ -62,12 +62,12 @@ Convention: the SE report says **Artyom Sushinski, 12 Oct 2014, Boys, SE # 17458
 | M | Similar name, DOB matches, gender differs (no SE #) | **Skipped (not applied)** | unmatched |
 | N | Two dashboard swimmers hold the same SE # | **Skipped (not applied)** | ambiguous |
 | O | Two dashboard swimmers with identical name and DOB (no SE #) | **Skipped (not applied)** | ambiguous |
-| P | Two candidates; only one has a similar first name (Arty / Arti) | **Suggested match** | confirm (high) |
-| Q | Two candidates; BOTH have similar first names (Art / Arty) | **Skipped (not applied)** | ambiguous |
-| R | Surname spelled differently (hyphenated on dashboard: Sushinski-Jones) | **Skipped (not applied)** | unmatched |
-| S | Name order swapped on dashboard ("Sushinski Arty") | **Skipped (not applied)** | unmatched |
-| T | Accent difference in the first name (Artyóm vs Artyom) | **Suggested match** | confirm (high) |
-| U | Dashboard name has a middle name (Artyom Alex Sushinski) | **Suggested match** | confirm (high) |
+| P | Two candidates; only one has a similar first name (Nic / Nik) | **Suggested match** | confirm (high) |
+| Q | Two candidates; BOTH have similar first names (Ni / Nic) | **Skipped (not applied)** | ambiguous |
+| R | Surname spelled differently (hyphenated on dashboard: Marlowe-Jones) | **Skipped (not applied)** | unmatched |
+| S | Name order swapped on dashboard ("Marlowe Nic") | **Skipped (not applied)** | unmatched |
+| T | Accent difference in the first name (Nichólas vs Nicholas) | **Suggested match** | confirm (high) |
+| U | Dashboard name has a middle name (Nicholas Alex Marlowe) | **Suggested match** | confirm (high) |
 | V | SE report line has no SE #; name identical; DOB matches | **Auto-matched** | matched-name |
 | W | SE report line has no SE #; similar first name; DOB matches | **Suggested match** | confirm (high) |
 | X | Nobody on the dashboard shares the date of birth | **Skipped (not applied)** | unmatched |
@@ -88,7 +88,7 @@ Convention: the SE report says **Artyom Sushinski, 12 Oct 2014, Boys, SE # 17458
 
 These are facts about current behaviour, not decisions. Items marked **(decision)** need the coach's view.
 
-1. **SE # outranks the name (A).** A swimmer whose SE # matches is auto-matched even if the first name differs. This is deliberate (it is how Arty/Artyom works once the SE # is on the dashboard), but it means a name difference is only visible in the "auto-matched" box. **(decision)** keep, or surface name differences more prominently / let the coach exclude an auto-match?
+1. **SE # outranks the name (A).** A swimmer whose SE # matches is auto-matched even if the first name differs. This is deliberate (it is how Nic/Nicholas works once the SE # is on the dashboard), but it means a name difference is only visible in the "auto-matched" box. **(decision)** keep, or surface name differences more prominently / let the coach exclude an auto-match?
 2. **The most common "suggested" case is C: SE # and name match but the date of birth differs.** Ticking it imports PBs into a swimmer whose date of birth the report disagrees with. The review does not currently show both dates of birth side by side, and the app never corrects a date of birth. **(decision)** show both dates; require a stronger confirmation; or offer to correct the dashboard date of birth (Sheet-authoritative field, so it would need care)?
 3. **A date-of-birth typo with no SE # link is "unmatched" (K, L)** even when the name is identical. Date of birth is the safety anchor for minors, so this was deliberate, but a coach may expect a suggestion. **(decision)**
 4. **Gender mismatches are inconsistent.** Exact name + date of birth with a different gender is Suggested (H); a *similar* name with a different gender is Skipped (M).
@@ -105,7 +105,7 @@ These are facts about current behaviour, not decisions. Items marked **(decision
 
 Changed in v2.12 (all pinned by `test_se_matching_matrix.js` and `probe_stage2.js`):
 - **Item 2 (DOB mismatch):** the suggestion's reason now shows both dates of birth and flags a day/month swap; the import summary lists swimmers whose date of birth differs from the SE report. The dashboard's date of birth is still never changed.
-- **Item 5 (accents):** accents are folded when judging whether two first names look alike (Artyóm / Artyom is now "likely"); it is a suggestion only and never makes a name auto-match, because `normaliseNameKey` is deliberately unchanged.
+- **Item 5 (accents):** accents are folded when judging whether two first names look alike (Nichólas / Nicholas is now "likely"); it is a suggestion only and never makes a name auto-match, because `normaliseNameKey` is deliberately unchanged.
 - **Item 10 (name keys):** the Google Sheets sync now uses the same `normaliseNameKey`; two swimmers that collapse to one key stop a sync (or an upload-merge) before anything is changed.
 - **Wording (#12):** fixed.
 Not changed (no demand yet): hyphenated surnames (R), reversed name order (S), "pick one" for two candidates (Q), excluding a single auto-match, the column C gender flag.

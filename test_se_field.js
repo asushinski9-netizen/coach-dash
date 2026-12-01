@@ -112,12 +112,12 @@ check('the rest of the row still parses fine when column E is entirely absent', 
 
 // ── 5. SE # stored as a genuine Sheets number (e.g. a coach typed digits with no
 //      leading-zero concern and Sheets auto-detected it as numeric) ──────────
-const rowNumericSe = ['Evans, Robert', 'M', '12/10/2014', 'Junior', 1745801];
+const rowNumericSe = ['Evans, Robert', 'M', '14/08/2014', 'Junior', 7000001];
 const parsedNumericSe = parseBasicDataRow(rowNumericSe, stubSs);
-check('a numeric (not string) SE # cell is coerced to a string', parsedNumericSe.se === '1745801');
+check('a numeric (not string) SE # cell is coerced to a string', parsedNumericSe.se === '7000001');
 
 // ── 6. SE # with stray whitespace (a common paste artifact) ──────────────
-check('formatSE trims stray whitespace', formatSE('  1745801  ') === '1745801');
+check('formatSE trims stray whitespace', formatSE('  7000001  ') === '7000001');
 check('formatSE treats a whitespace-only cell as absent', formatSE('   ') === undefined);
 check('formatSE treats null/undefined as absent', formatSE(null) === undefined && formatSE(undefined) === undefined);
 

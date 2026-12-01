@@ -92,7 +92,7 @@ Using a real export with swimmers who are already in your dashboard roster:
       to you, even when nothing needs your confirmation to proceed.
 
 ### 3.3 A swimmer whose name differs slightly between your sheet and SE's report
-This is the "Arty Sushinski" vs "Artyom Sushinski" situation — a nickname or short form in your
+This is the "Nic Marlowe" vs "Nicholas Marlowe" situation — a nickname or short form in your
 Google Sheet / local records vs. the SE report's full legal name. **What you see depends on
 whether the dashboard already holds that swimmer's SE #** (a swimmer's SE # is the strongest
 signal the importer has, so it outranks a name difference):
@@ -101,8 +101,8 @@ signal the importer has, so it outranks a name difference):
 - [ ] Find such a swimmer in the review.
 - **Expected:** They are **auto-matched** (counted under "auto-matched", no tick needed). Open the
       "N swimmer(s) auto-matched (click to review)" box: the swimmer is listed with a gold note
-      showing what the SE report calls them, e.g. `Arty Sushinski (SE report says "Artyom
-      Sushinski") - matched via SE #`. The name on your dashboard is never changed.
+      showing what the SE report calls them, e.g. `Nic Marlowe (SE report says "Nicholas
+      Marlowe") - matched via SE #`. The name on your dashboard is never changed.
 - **Note:** this is *not* a suggested match. A differing first name alone never turns an SE #
       match into a suggestion.
 
@@ -238,17 +238,17 @@ This matters because your Google Sheet still contains the old rows.
 - **Note on the Keep / Hide / Remove setting:** it only decides what happens to *whole
       swimmers* who are on your dashboard but can't be found in the Sheet. For swimmers who
       **are** in the Sheet, it changes nothing, so Keep, Hide and Remove behave identically
-      for the Arty test above.
+      for the Nic test above.
 
 ### 4.6 Remove asks before it deletes anyone
 Do this on a copy of your data or after downloading a backup, because the last step deletes.
 - [ ] In the Google Sheet (or by editing a swimmer on the dashboard), make one swimmer's name
-      differ between the two, e.g. "Arty Sushinski" on the dashboard and "Artyom Sushinski" in the
+      differ between the two, e.g. "Nic Marlowe" on the dashboard and "Nicholas Marlowe" in the
       Sheet, with the same date of birth.
 - [ ] Open **🔄 Sync from Google Sheet**, set the dropdown to **Remove**, and click **Sync Now**.
 - **Expected:** Before anything is deleted, a confirmation box lists each swimmer who would be
       deleted with how many PBs they have, and the total. The swimmer with the changed name is
-      marked "possible rename: the Sheet has "Artyom Sushinski" with the same date of birth".
+      marked "possible rename: the Sheet has "Nicholas Marlowe" with the same date of birth".
       The box says Cancel changes nothing.
 - [ ] Click **Cancel**.
 - **Expected:** The sync dialog says "Sync cancelled - nothing was changed". Check the swimmer is
@@ -273,7 +273,7 @@ Do this on a copy of your data or after downloading a backup, because the last s
 - [ ] Check it reads comfortably on a phone-width window (the dropdown text shouldn't be cut off
       in a confusing way).
 - **Please be careful with Remove.** Because swimmers are matched by name and date of birth, a
-      swimmer you rename in the Sheet (for example "Arty" to "Artyom") looks "missing" to the
+      swimmer you rename in the Sheet (for example "Nic" to "Nicholas") looks "missing" to the
       dashboard until the names agree again. With Remove selected, that swimmer *and their
       SE-imported PBs* would be deleted. Keep is the safe choice unless you are sure.
 

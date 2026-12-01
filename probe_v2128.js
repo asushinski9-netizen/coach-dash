@@ -12,9 +12,9 @@ const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/
 } });
 const w = dom.window, doc = w.document;
 const P = (t, d, src, extra) => ({ event: '50 Free', course: 'S', time: t, ...(d ? { date: d } : {}), ...(src ? { source: src } : {}), ...(extra || {}) });
-const roster = pbs => [{ id: 'sh_t', name: 'Leila Test', dob: '2014-10-12', gender: 'Girls', source: 'sheet', se: '1234567', pbs }];
+const roster = pbs => [{ id: 'sh_t', name: 'Leila Test', dob: '2014-08-14', gender: 'Girls', source: 'sheet', se: '1234567', pbs }];
 const hdr = ['Rank', 'Event', 'Best Time', 'P/F/T', 'Date', 'Meet Name'];
-const seRows = (t, d) => [hdr, ['Test, Leila: 12/10/2014  (Open/Girl 11) 1234567', '', '', '', '', ''], ['1', '50 Free', t + 'S', 'F', d, 'Meet X']];
+const seRows = (t, d) => [hdr, ['Test, Leila: 14/08/2014  (Open/Girl 11) 1234567', '', '', '', '', ''], ['1', '50 Free', t + 'S', 'F', d, 'Meet X']];
 const file = new w.File(['__SC__'], 'sc.xlsx');
 const setFiles = (el, f) => Object.defineProperty(el, 'files', { value: Object.assign({ length: f.length, item: i => f[i] }, f), configurable: true });
 async function load(pbs, rows) {
@@ -89,7 +89,7 @@ setTimeout(async () => {
   let e0 = pbsNow()[0];
   check('"Use SE report" records the replaced Sheet time on the SE entry', pbsNow().length === 1 && e0.time === '1:23.90' && e0.source === 'se' && JSON.stringify(e0.replaced) === '["1:25.10"]');
   w.hideSeImportModal();
-  const sheetOld = [{ id: 'sh_t', name: 'Leila Test', dob: '2014-10-12', gender: 'Girls', source: 'sheet', se: '1234567', pbs: [P('1:25.10', '2026-07-04')] }];
+  const sheetOld = [{ id: 'sh_t', name: 'Leila Test', dob: '2014-08-14', gender: 'Girls', source: 'sheet', se: '1234567', pbs: [P('1:25.10', '2026-07-04')] }];
   let st = w.mergeSwimmers(sheetOld, 'keep', { sourceIsAuthoritative: true, fullHistory: true });
   check('next Sheet sync does NOT bring the replaced time back', pbsNow().length === 1 && pbsNow()[0].time === '1:23.90');
   check('...and reports it as overridden, not as a protected mismatch or an update', st.sePbsOverridden === 1 && st.sePbsProtected === 0 && st.updated === 0);
@@ -111,7 +111,7 @@ setTimeout(async () => {
   m = await load([P('1:25.10', '2026-07-04', 'gala')], seRows('1:23.90', '04/07/2026'));
   o = w.seComputeOutcomes(m).find(x => x.outcome === 'conflict'); w.seSetDecision(w.seDecisionKey('1234567', o), 'both');
   const applyBtn = () => [...doc.querySelectorAll('#seImportBody button')].find(b => /Apply Import/.test(b.textContent));
-  check('choosing "Keep both" makes Apply live and the note says a result will be added', applyBtn().disabled === false && /add 1 new PB result/.test(doc.getElementById('seImportBody').textContent));
+  check('choosing "Keep both" makes Apply live and the note says a result will be added', applyBtn().disabled === false && /add 1 new swimming result/.test(doc.getElementById('seImportBody').textContent));
   w.seApplyImport(); const rb = w.eval('_seImport.result');
   check('Keep both: both swims are on file, SE one tagged se, original untouched, no replaced marker',
     pbsNow().length === 2 && pbsNow().some(p => p.time === '1:25.10' && p.source === 'gala' && !p.replaced) && pbsNow().some(p => p.time === '1:23.90' && p.source === 'se' && !p.replaced));
@@ -134,15 +134,15 @@ setTimeout(async () => {
   w.confirm = () => true;
   w.fetch = async () => ({ ok: true, status: 200, statusText: 'OK', json: async () => ({ version: '2.4', swimmers: [{ id: 'x', name: 'Count Me', dob: '2012-01-01', gender: 'Boys', pbs: [P('30.00', '2026-01-01'), P('31.00', '2026-01-02'), P('29.00', '2026-02-02')] }] }) });
   doc.getElementById('syncMergeMode').value = 'keep'; await w.startSync();
-  check('sync message shows the swimming results on file before -> after', /Swimming results on file: 2 → 3 \(\+1\)/.test(doc.getElementById('syncStatus').textContent));
+  check('sync message shows the swimming results on file before -> after', /Swimming results in the dashboard: 2 → 3 \(\+1\)/.test(doc.getElementById('syncStatus').textContent));
   check('Manage Data shows the total swimming results next to the swimmer count', (w.refreshDataModalStatus(), /3 swimming results/.test(doc.getElementById('dataSwimmersCount').textContent)));
   m = await load([P('1:25.10', '2026-07-04', 'gala')], seRows('1:23.90', '04/07/2026'));
   w.seApplyImport();
-  check('SE import summary shows the results-on-file line (before -> after) and it balances', /Swimming results on file: 1 → 1 \(no change\)/.test(doc.getElementById('seImportBody').textContent));
+  check('SE import summary shows the results-on-file line (before -> after) and it balances', /Swimming results in the dashboard: 1 → 1 \(no change\)/.test(doc.getElementById('seImportBody').textContent));
   w.hideSeImportModal();
   m = await load([P('1:25.10', '2026-07-04', 'gala')], seRows('1:23.90', '05/07/2026'));
   w.seApplyImport();
-  check('...and counts a genuine add (1 -> 2, +1)', /Swimming results on file: 1 → 2 \(\+1\)/.test(doc.getElementById('seImportBody').textContent));
+  check('...and counts a genuine add (1 -> 2, +1)', /Swimming results in the dashboard: 1 → 2 \(\+1\)/.test(doc.getElementById('seImportBody').textContent));
   console.log('\n' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
   process.exit(failures ? 1 : 0);
 }, 100);

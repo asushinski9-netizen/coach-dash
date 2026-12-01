@@ -13,11 +13,11 @@ const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'http://localhost/
 const w = dom.window, doc = w.document;
 const P = (t, d, src, ev) => ({ event: ev || '50 Free', course: 'S', time: t, ...(d ? { date: d } : {}), ...(src ? { source: src } : {}) });
 const hdr = ['Rank', 'Event', 'Best Time', 'P/F/T', 'Date', 'Meet Name'];
-const seRows = (t, d, ev) => [hdr, ['Test, Nicole: 12/10/2014  (Open/Girl 11) 1234567', '', '', '', '', ''], ['1', ev || '50 Free', t + 'S', 'F', d, 'Meet X']];
+const seRows = (t, d, ev) => [hdr, ['Test, Nicole: 14/08/2014  (Open/Girl 11) 1234567', '', '', '', '', ''], ['1', ev || '50 Free', t + 'S', 'F', d, 'Meet X']];
 const file = new w.File(['x'], 'sc.xlsx');
 const setFiles = (el, f) => Object.defineProperty(el, 'files', { value: Object.assign({ length: f.length, item: i => f[i] }, f), configurable: true });
 async function load(pbs, rows) {
-  w.eval('SWIMMERS=' + JSON.stringify([{ id: 'n', name: 'Nicole Test', dob: '2014-10-12', gender: 'Girls', source: 'sheet', se: '1234567', pbs }]));
+  w.eval('SWIMMERS=' + JSON.stringify([{ id: 'n', name: 'Nicole Test', dob: '2014-08-14', gender: 'Girls', source: 'sheet', se: '1234567', pbs }]));
   w.readXlsxRows = async () => ({ sheetName: 'x', rows });
   w.showSeImportModal(); setFiles(doc.getElementById('seImportFileInput'), [file]); await w.handleSeImportFileChange();
   return w.eval('_seImport.matches[0]');
@@ -52,15 +52,15 @@ setTimeout(async () => {
   // replace all (merge)
   m = await load(nic, seRows('43.50', '22/02/2025'));
   w.seSetDupChoice(0, entryIdx(m), 'all');
-  check('preview says the extra on-file result will be removed and Apply is live', /remove 1 duplicate on-file result/.test(body()) && [...doc.querySelectorAll('#seImportBody button')].find(b => /Apply Import/.test(b.textContent)).disabled === false);
+  check('preview says the extra on-file result will be removed and Apply is live', /remove 1 duplicate dashboard result/.test(body()) && [...doc.querySelectorAll('#seImportBody button')].find(b => /Apply Import/.test(b.textContent)).disabled === false);
   w.seApplyImport(); const r = w.eval('_seImport.result');
   check('Replace all merges both on-file entries into the one SE swim (2 -> 1)', pbsNow().length === 1 && pbsNow()[0].date === '2025-02-22' && pbsNow()[0].source === 'se');
   check('the merge is reported: datesCorrected 1, duplicatesMerged 1, nothing counted as added', r.datesCorrected === 1 && r.duplicatesMerged === 1 && r.added === 0);
-  check('the results line shows the drop and the summary says so in words', /Swimming results on file: 2 → 1 \(-1\)/.test(body()) && /same time merged into the SE/.test(body()));
+  check('the results line shows the drop and the summary says so in words', /Swimming results in the dashboard: 2 → 1 \(-1\)/.test(body()) && /same time merged into the SE/.test(body()));
   check('no mismatch warning is shown for an explicit merge', !/did not change by the number/.test(body()));
   w.hideSeImportModal();
   // later sync does not bring them back
-  const sheet = [{ id: 'n', name: 'Nicole Test', dob: '2014-10-12', gender: 'Girls', source: 'sheet', se: '1234567', pbs: [P('43.50', '2025-07-01'), P('43.50', '2025-09-28')] }];
+  const sheet = [{ id: 'n', name: 'Nicole Test', dob: '2014-08-14', gender: 'Girls', source: 'sheet', se: '1234567', pbs: [P('43.50', '2025-07-01'), P('43.50', '2025-09-28')] }];
   const st = w.mergeSwimmers(sheet, 'keep', { sourceIsAuthoritative: true, fullHistory: true });
   check('a later Sheet sync does not re-add the merged Sheet rows', pbsNow().length === 1 && st.sePbsSuppressed === 2);
 
@@ -78,10 +78,10 @@ setTimeout(async () => {
   // context line on conflict rows (Amy)
   const amy = [P('3:13.52', '2025-11-29', 'gala', '200 Free'), P('3:13.52', '2026-07-05', 'gala', '200 Free')];
   m = await load(amy, seRows('3:11.36', '05/07/2026', '200 Free'));
-  check('conflict row says the on-file time also appears on another date', /also on file on 29 Nov 2025/.test(body()));
+  check('conflict row says the dashboard time also appears on another date', /also recorded on 29 Nov 2025/.test(body()));
   w.hideSeImportModal();
   m = await load([P('1:25.10', '2026-07-04', 'gala', '200 Free')], seRows('1:23.90', '04/07/2026', '200 Free'));
-  check('no context line when the on-file time appears nowhere else', !/also on file on/.test(body()));
+  check('no context line when the dashboard time appears nowhere else', !/also recorded on/.test(body()));
   w.hideSeImportModal();
 
   // property: results only fall through an explicit merge, by exactly the reported amount

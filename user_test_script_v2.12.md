@@ -72,7 +72,7 @@ If any step doesn't match "Expected", stop and tell me the step number and what 
 - [ ] **5.3** A normal fast improvement (about 5–10% quicker than before) should **not** warn.
 
 ## Part 6 — SE-confirmed swims
-- [ ] **6.1** For a swimmer whose PBs came from an SE import (e.g. Arty), sync.
+- [ ] **6.1** For a swimmer whose PBs came from an SE import (e.g. Nic), sync.
 - **Expected:** their SE-imported PBs are unchanged. No scary warning unless the Sheet has a swim
   **faster** than the SE time on the same date (then you'll see the existing "SE-confirmed PB(s)
   differed" note — that is correct and means the Sheet row deserves a look).

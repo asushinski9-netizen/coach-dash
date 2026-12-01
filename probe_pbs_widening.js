@@ -338,7 +338,7 @@ setTimeout(() => {
     samAfterUploadMerge.pbs.find(p => p.event === '100 Breast').time === '1:40.00');
   const uploadStatusText = doc.getElementById('dataStatus').textContent;
   check('manual Upload -> Merge: the status message names the protection, mirroring the sync warning\'s wording',
-    /SE-confirmed PB/.test(uploadStatusText) && /kept as recorded, not overwritten/.test(uploadStatusText));
+    /SE-confirmed swimming result/.test(uploadStatusText) && /kept as recorded, not overwritten/.test(uploadStatusText));
   window.eval(`SWIMMERS = SWIMMERS.filter(s => s.id !== 'sw_se_protect_upload');`);
 
   // End-to-end through mergeSwimmers(), the actual code path a real upload-merge or sync

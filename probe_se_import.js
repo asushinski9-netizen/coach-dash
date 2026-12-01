@@ -3,7 +3,7 @@
 // Dedicated jsdom probe for this session's scope: the SE PB report import — parsing (via the
 // real files, cross-checked against test_se_core.js/test_se_reader.js's Node-level results),
 // SE#/name+DOB matching (including a same-DOB-different-forename case, per the coach's
-// real-world "Arty Sushinski" vs "Artyom Sushinski" example), the mergePbEntry()/
+// real-world "Nic Marlowe" vs "Nicholas Marlowe" example), the mergePbEntry()/
 // resolvePbEntryConflict() wiring, probable-duplicate detection, the conflict-review UI, the
 // apply step, and the summary. Per the plan doc's Section 3.3 sign-off convention (also used
 // by probe_pbs_widening.js), this is IN ADDITION TO a full test_overview.js run (see
@@ -51,7 +51,7 @@ check('Escape key handler now also closes the SE import modal', /hideSeImportMod
 
 // ── Live jsdom run ───────────────────────────────────────────────────────────────────────
 const fixtureSwimmers = [
-  // Auto-match tier: exact SE #, name differs — the coach's real "Arty/Artyom" scenario,
+  // Auto-match tier: exact SE #, name differs — the coach's real "Nic/Nicholas" scenario,
   // except here the roster ALREADY has the SE # on file (from a prior Sheets sync), so this
   // one should hit matched-se automatically. Carries a pre-existing MULTI-entry PB for the
   // same event+course (two different dates) to prove the import never collapses that — the
@@ -66,7 +66,7 @@ const fixtureSwimmers = [
     { event: '50 Back', course: 'S', time: '44.07', date: '2025-05-01', source: 'manual' },
   ] },
   // Name+dob fallback tier (no SE # yet on roster): forename differs but is a clear prefix
-  // match — Bib Bremer (SE) vs "Bibi Bremer" (roster) — mirrors "Arty vs Artyom" exactly, at
+  // match — Bib Bremer (SE) vs "Bibi Bremer" (roster) — mirrors "Nic vs Nicholas" exactly, at
   // the CONFIRM (not auto) tier since there's no SE # on file to short-circuit to matched-se.
   { id: 'sh_bibi', name: 'Bibi Bremer', dob: '2011-06-07', gender: 'Girls', squad: 'Senior', hidden: false, pbs: [] },
   // A hidden swimmer unrelated to the SE file — must remain hidden and otherwise untouched,
@@ -128,9 +128,9 @@ setTimeout(async () => {
   const bobMatch = matches.find(m => m.se.se === '1234567');
   const bibMatch = matches.find(m => m.se.se === '32145678');
   check('Bob (SE # already on file) auto-matched via matched-se', bobMatch.match.status === 'matched-se');
-  check('Bob\'s match correctly flags the name as unchanged (both sides say Bob Baker) - nameDiffers false here, unlike the Arty/Artyom case', bobMatch.match.nameDiffers === false);
+  check('Bob\'s match correctly flags the name as unchanged (both sides say Bob Baker) - nameDiffers false here, unlike the Nic/Nicholas case', bobMatch.match.nameDiffers === false);
   check('Bib Bremer (no SE # on roster, forename "Bibi" vs "Bib") resolves to a CONFIRM suggestion, never auto', bibMatch.match.status === 'confirm');
-  check('...with HIGH confidence, since "Bib" is a clean prefix of "Bibi" (mirrors the coach\'s Arty/Artyom real-world case)', bibMatch.match.confidence === 'high');
+  check('...with HIGH confidence, since "Bib" is a clean prefix of "Bibi" (mirrors the coach\'s Nic/Nicholas real-world case)', bibMatch.match.confidence === 'high');
 
   // ── 2. Multi-entry PB survives; conflict + duplicate detection ──────────
   check('Bob\'s pre-existing MULTI-entry 50 Free history (2 manual dates) is untouched pre-apply (still on the roster object)',
@@ -253,8 +253,8 @@ setTimeout(async () => {
   check('the files-step copy explains the forward-accumulating limitation in plain terms', /can't see that older time/.test(html) || /can't bring in anything that's already been superseded/.test(html) || /can't bring in, a time/.test(html));
 
   // ── Confirm-tier suggestions now say plainly what ticking does ─────────────────────────
-  check('the suggested-matches section explains that ticking only imports PB times, never name/DOB/gender/SE #',
-    /Ticking a box imports PB times[\s\S]{0,300}never changes their Name, Date of Birth or Gender[\s\S]{0,120}no SE # on the dashboard yet/.test(html));
+  check('the suggested-matches section explains that ticking only imports swimming results, never name/DOB/gender/SE #',
+    /Ticking a box imports swimming results[\s\S]{0,300}never changes their Name, Date of Birth or Gender[\s\S]{0,120}no SE # on the dashboard yet/.test(html));
 
   // ── Disabled Apply Import button actually looks disabled (not blue/clickable) ──────────
   check('a .btn:disabled CSS rule exists and visibly de-emphasises it (not just the native browser default)',
@@ -265,32 +265,32 @@ setTimeout(async () => {
     /\$\{escHtml\(fmtDate\(m\.se\.dob\)\)\}/.test(html));
 
   // ── Auto-matched visibility: an SE#-matched swimmer whose SE-report name differs from the
-  // roster must now be listed, not silently invisible (the coach's exact Arty/Artyom repro:
+  // roster must now be listed, not silently invisible (the coach's exact Nic/Nicholas repro:
   // matching only showed up once the SE # was removed - because the auto-match path gave zero
   // visibility, not because the match itself was wrong) ──────────────────────────────────
   window.eval(`SWIMMERS = ${JSON.stringify(fixtureSwimmers)};`);
   window.eval(`
     SWIMMERS.push({
-      id: 'sh_arty', name: 'Arty Sushinski', dob: '2014-03-03', gender: 'Boys', squad: 'Senior', se: '5550001', pbs: []
+      id: 'sh_nic', name: 'Nic Marlowe', dob: '2014-03-03', gender: 'Boys', squad: 'Senior', se: '5550001', pbs: []
     });
   `);
   const artySeRows = sampleRows.sc.map(r => r.slice());
   // Reuse the real header row, but swap in a synthetic swimmer block carrying the SE # already
-  // on Arty's roster record, with a different (fuller) first name, exactly as SE reports it.
+  // on Nic's roster record, with a different (fuller) first name, exactly as SE reports it.
   const artyHeaderIdx = artySeRows.findIndex(r => r[0] && r[0].includes('Baker, Bob'));
-  artySeRows[artyHeaderIdx] = ['Sushinski, Artyom: 03/03/2014  (Boy 12) 5550001', '', '', '', '', ''];
+  artySeRows[artyHeaderIdx] = ['Marlowe, Nicholas: 03/03/2014  (Boy 12) 5550001', '', '', '', '', ''];
   window.readXlsxRows = async () => ({ sheetName: 'Top Times(0)', rows: artySeRows });
   window.showSeImportModal();
   setInputFiles(doc.getElementById('seImportFileInput'), [scFile]);
   await window.handleSeImportFileChange();
   window.renderSeImportStep();
-  const bodyHtmlArty = doc.getElementById('seImportBody').innerHTML;
+  const bodyHtmlNic = doc.getElementById('seImportBody').innerHTML;
   check('an SE#-matched swimmer whose SE-report name differs from the roster is now listed in an "auto-matched" detail section (previously invisible)',
-    /auto-matched \(click to review\)/.test(bodyHtmlArty) && /SE report says &quot;Artyom Sushinski&quot;/.test(bodyHtmlArty.replace(/'/g, '&quot;').replace(/"/g,'&quot;')) || /Artyom Sushinski/.test(bodyHtmlArty));
-  check('Arty\'s own roster name still appears unescaped-safely and the match explanation mentions SE #',
-    /Arty Sushinski/.test(bodyHtmlArty) && /matched via SE #/.test(bodyHtmlArty));
+    /auto-matched \(click to review\)/.test(bodyHtmlNic) && /SE report says &quot;Nicholas Marlowe&quot;/.test(bodyHtmlNic.replace(/'/g, '&quot;').replace(/"/g,'&quot;')) || /Nicholas Marlowe/.test(bodyHtmlNic));
+  check('Nic\'s own roster name still appears unescaped-safely and the match explanation mentions SE #',
+    /Nic Marlowe/.test(bodyHtmlNic) && /matched via SE #/.test(bodyHtmlNic));
   window.hideSeImportModal();
-  window.eval(`SWIMMERS = SWIMMERS.filter(s => s.id !== 'sh_arty');`);
+  window.eval(`SWIMMERS = SWIMMERS.filter(s => s.id !== 'sh_nic');`);
 
   // ── Scroll position is preserved across a re-render (ticking a box must not jump to top) ──
   window.readXlsxRows = async (buf) => {
@@ -313,7 +313,7 @@ setTimeout(async () => {
   // ── The "will add N results" list is now visible, not just a bare count ────────────────
   const reviewHtmlForAddList = doc.getElementById('seImportBody').innerHTML;
   check('a collapsed "N new PB result(s) will be added" detail list is present and names actual events/times',
-    /new PB result\(s\) will be added \(click to see them\)/.test(reviewHtmlForAddList));
+    /new swimming result\(s\) will be added \(click to see them\)/.test(reviewHtmlForAddList));
 
   // ── 3-way duplicate choice: skip / import separately / replace date - including the
   // MULTI-ENTRY safety check (a swimmer with 3 existing entries for one event+course, where
@@ -393,11 +393,11 @@ setTimeout(async () => {
   // just the pure matcher unit already covered in test_se_import_core.js ─────────────────
   window.eval(`SWIMMERS = ${JSON.stringify(fixtureSwimmers)};`);
   window.eval(`
-    SWIMMERS.push({ id: 'sh_conflict_se', name: 'Dave Taylor', dob: '2014-10-12', gender: 'Boys', squad: undefined, se: '5551111', pbs: [] });
+    SWIMMERS.push({ id: 'sh_conflict_se', name: 'Dave Taylor', dob: '2014-08-14', gender: 'Boys', squad: undefined, se: '5551111', pbs: [] });
   `);
   const conflictSeRows = sampleRows.lc.map(r => r.slice());
   const lcHeaderIdx = conflictSeRows.findIndex(r => r[0] && r[0].includes('Baker, Bob'));
-  conflictSeRows[lcHeaderIdx] = ['Taylor, Robert: 12/10/2014  (Boy 12) 9990001', '', '', '', '', ''];
+  conflictSeRows[lcHeaderIdx] = ['Taylor, Robert: 14/08/2014  (Boy 12) 9990001', '', '', '', '', ''];
   window.readXlsxRows = async () => ({ sheetName: 'Top Times(0)', rows: conflictSeRows });
   window.showSeImportModal();
   setInputFiles(doc.getElementById('seImportFileInput'), [lcFile]);
@@ -425,7 +425,7 @@ setTimeout(async () => {
   window.hideAddSwimmerModal();
 
   // ════════════════════════════════════════════════════════════════════
-  // ROUND 3 — coach UAT round 2, reproduced with the coach's REAL Arty files + roster
+  // ROUND 3 — coach UAT round 2, reproduced with the coach's REAL Nic files + roster
   // ════════════════════════════════════════════════════════════════════
   // The coach reported: review said "3 probable duplicates... 2 new PBs would be added", they
   // chose skip/replace/separate for the three, and the apply summary said 4 added, 10 unchanged,
@@ -433,21 +433,21 @@ setTimeout(async () => {
   // (duplicates resolved as replace/separate ARE real adds, but the old one-time preview always
   // excluded every duplicate regardless of the choice made). These checks reproduce that exact
   // scenario from the real files and assert review and apply now always agree.
-  const artyRows = JSON.parse(fs.readFileSync(path.join(process.env.FIXTURE_DIR || __dirname, 'arty_rows.json'), 'utf8'));
-  const artyRoster = JSON.parse(fs.readFileSync(path.join(process.env.FIXTURE_DIR || __dirname, 'swimmers_pb__3__-_Copy.json'), 'utf8'));
+  const artyRows = JSON.parse(fs.readFileSync(path.join(process.env.FIXTURE_DIR || __dirname, 'nic_rows.json'), 'utf8'));
+  const artyRoster = JSON.parse(fs.readFileSync(path.join(process.env.FIXTURE_DIR || __dirname, 'nic_roster.json'), 'utf8'));
   window.readXlsxRows = async (buf) => {
     const text = new TextDecoder().decode(buf);
     return { sheetName: 'Top Times(0)', rows: text.startsWith('__SC__') ? artyRows.sc : artyRows.lc };
   };
   const reviewAddCount = () => {
-    const m = doc.getElementById('seImportBody').innerHTML.match(/(\d+) new PB result\(s\) will be added/);
+    const m = doc.getElementById('seImportBody').innerHTML.match(/(\d+) new swimming result\(s\) will be added/);
     return m ? parseInt(m[1], 10) : 0;
   };
   const reviewUpdateCount = () => {
-    const m = doc.getElementById('seImportBody').innerHTML.match(/(\d+) existing PB record\(s\) will be updated/);
+    const m = doc.getElementById('seImportBody').innerHTML.match(/(\d+) existing swimming result\(s\) will be updated/);
     return m ? parseInt(m[1], 10) : 0;
   };
-  async function loadArty() {
+  async function loadNic() {
     window.eval(`SWIMMERS = ${JSON.stringify(artyRoster)};`);
     window.showSeImportModal();
     setInputFiles(doc.getElementById('seImportFileInput'), [scFile, lcFile]);
@@ -455,9 +455,9 @@ setTimeout(async () => {
     return window.eval('_seImport.matches')[0];
   }
 
-  let artyMatch = await loadArty();
-  check('real Arty files: matched automatically via SE # (the roster record already carries 1745801)', artyMatch.match.status === 'matched-se');
-  check('real Arty files: exactly 3 probable duplicates (100 Free SC, 50 Free LC, 100 Back LC), matching what the coach saw', artyMatch.duplicates.length === 3);
+  let artyMatch = await loadNic();
+  check('real Nic files: matched automatically via SE # (the roster record already carries 7000001)', artyMatch.match.status === 'matched-se');
+  check('real Nic files: exactly 3 probable duplicates (100 Free SC, 50 Free LC, 100 Back LC), matching what the coach saw', artyMatch.duplicates.length === 3);
   const dupEvents = artyMatch.duplicates.map(d => d.entry.event + '/' + d.entry.course).sort();
   check('...and they are the three the coach named', JSON.stringify(dupEvents) === JSON.stringify(['100 Back/L', '100 Free/S', '50 Free/L']));
 
@@ -494,7 +494,7 @@ setTimeout(async () => {
   let allCombosAgree = true, combosRun = 0;
   const choices = ['skip', 'replace', 'separate'];
   for (const a of choices) for (const b of choices) for (const c of choices) {
-    artyMatch = await loadArty();
+    artyMatch = await loadNic();
     window.seSetDupChoice(0, choiceFor('100 Free/S'), a);
     window.seSetDupChoice(0, choiceFor('50 Free/L'), b);
     window.seSetDupChoice(0, choiceFor('100 Back/L'), c);
@@ -513,7 +513,7 @@ setTimeout(async () => {
   check(`for all ${combosRun} skip/replace/separate combinations: review adds == apply adds, review updates == apply updates, buckets sum to 15, and roster growth == adds`, allCombosAgree && combosRun === 27);
 
   // Bulk buttons (Skip all / Replace all / Import all separately), mirroring the conflict section's.
-  artyMatch = await loadArty();
+  artyMatch = await loadNic();
   window.seSetAllDupChoices(0, 'separate');
   check('"Import all separately" sets every duplicate at once (2 clean + 3 = 5 new, 0 updated)', reviewAddCount() === 5 && reviewUpdateCount() === 0);
   window.seSetAllDupChoices(0, 'replace');
@@ -531,7 +531,7 @@ setTimeout(async () => {
   const renderSrc = html.slice(html.indexOf('function renderSeImportStep'), html.indexOf('function seRenderFilesStep'));
   check('renderSeImportStep() blurs the control about to be destroyed (removes the "focused element vanished" trigger)', /\.blur\(\)/.test(renderSrc));
   check('renderSeImportStep() restores scroll state synchronously AND again on the next animation frame', /restore\(\);\s*if \(typeof requestAnimationFrame === 'function'\) requestAnimationFrame\(restore\)/.test(renderSrc));
-  artyMatch = await loadArty();
+  artyMatch = await loadNic();
   const boxEl = doc.getElementById('seImportBody').closest('.modal-box');
   boxEl.scrollTop = 250;
   window.seSetDupChoice(0, 0, 'replace'); // a radio-style change, the case reported to still jump
@@ -546,13 +546,13 @@ setTimeout(async () => {
   // applied; a later Google Sheets sync (with local-only swimmers on Keep AND on Remove) brought
   // the three old made-up-date rows straight back, because the Sheet still holds them and, with
   // the replaced records gone, nothing on file matched their old dates.
-  const sheetPayloadFor = () => [{ name: 'Arty Sushinski', dob: '2014-10-12', gender: 'Boys', se: '1745801',
+  const sheetPayloadFor = () => [{ name: 'Nic Marlowe', dob: '2014-08-14', gender: 'Boys', se: '7000001',
     pbs: artyRoster[0].pbs.map(({ source, ...r }) => r) }]; // the Sheet: original rows, no source field
   const isOldRow = p => !p.source && ((p.event === '100 Free' && p.course === 'S' && p.date === '2026-07-05') ||
     (p.event === '50 Free' && p.course === 'L' && p.date === '2025-07-01') || (p.event === '100 Back' && p.course === 'L' && p.date === '2025-07-01'));
 
   for (const mode of ['keep', 'remove', 'hide']) {
-    artyMatch = await loadArty();
+    artyMatch = await loadNic();
     window.seSetAllDupChoices(0, 'replace');
     window.seApplyImport();
     window.hideSeImportModal();
@@ -561,14 +561,14 @@ setTimeout(async () => {
     const afterPbs = window.eval('SWIMMERS')[0].pbs;
     check(`re-sync (local-only mode "${mode}") after a replace-all import re-ingests none of the 3 old made-up-date rows`, afterPbs.filter(isOldRow).length === 0);
     check(`re-sync ("${mode}") leaves the PB count unchanged (${beforeSync})`, afterPbs.length === beforeSync);
-    check(`re-sync ("${mode}") reports the 3 suppressed Sheet rows so it is never silent`, syncRes.sePbsSuppressed === 3 && syncRes.sePbsSuppressedNames.includes('Arty Sushinski'));
+    check(`re-sync ("${mode}") reports the 3 suppressed Sheet rows so it is never silent`, syncRes.sePbsSuppressed === 3 && syncRes.sePbsSuppressedNames.includes('Nic Marlowe'));
     check(`re-sync ("${mode}") keeps the 3 SE-dated replacements, still tagged source "se"`,
       afterPbs.filter(p => p.source === 'se' && ((p.event === '100 Free' && p.course === 'S' && p.date === '2026-07-04') ||
         (p.event === '50 Free' && p.course === 'L' && p.date === '2024-09-22') || (p.event === '100 Back' && p.course === 'L' && p.date === '2025-02-16'))).length === 3);
   }
 
   // A second sync straight after must also be stable (no drift on repeated syncs).
-  artyMatch = await loadArty();
+  artyMatch = await loadNic();
   window.seSetAllDupChoices(0, 'replace'); window.seApplyImport(); window.hideSeImportModal();
   window.mergeSwimmers(sheetPayloadFor(), 'keep', { sourceIsAuthoritative: true });
   const afterFirst = JSON.stringify(window.eval('SWIMMERS')[0].pbs);
@@ -578,19 +578,19 @@ setTimeout(async () => {
   // Non-regressions: things that must still behave as before.
   window.eval(`SWIMMERS = ${JSON.stringify(artyRoster)};`);
   const genuinelyNew = sheetPayloadFor(); genuinelyNew[0].pbs.push({ event: '200 Free', course: 'L', time: '2:50.00', date: '2026-08-01' });
-  artyMatch = await loadArty(); window.seSetAllDupChoices(0, 'replace'); window.seApplyImport(); window.hideSeImportModal();
+  artyMatch = await loadNic(); window.seSetAllDupChoices(0, 'replace'); window.seApplyImport(); window.hideSeImportModal();
   window.mergeSwimmers(genuinelyNew, 'keep', { sourceIsAuthoritative: true });
   check('a genuinely NEW Sheet swim (different event/time) is still ingested normally after an import',
     window.eval('SWIMMERS')[0].pbs.some(p => p.event === '200 Free' && p.course === 'L' && p.time === '2:50.00'));
 
   // "Skip": nothing was replaced, the original rows are still on file, so a sync adds nothing.
-  artyMatch = await loadArty(); window.seApplyImport(); window.hideSeImportModal(); // defaults = skip
+  artyMatch = await loadNic(); window.seApplyImport(); window.hideSeImportModal(); // defaults = skip
   const skipBefore = window.eval('SWIMMERS')[0].pbs.length;
   window.mergeSwimmers(sheetPayloadFor(), 'keep', { sourceIsAuthoritative: true });
   check('after a default "skip" import, a re-sync adds nothing and suppresses nothing', window.eval('SWIMMERS')[0].pbs.length === skipBefore);
 
   // "Import as separate": both the old row and the SE row exist, a re-sync must not duplicate.
-  artyMatch = await loadArty(); window.seSetAllDupChoices(0, 'separate'); window.seApplyImport(); window.hideSeImportModal();
+  artyMatch = await loadNic(); window.seSetAllDupChoices(0, 'separate'); window.seApplyImport(); window.hideSeImportModal();
   const sepBefore = window.eval('SWIMMERS')[0].pbs.length;
   window.mergeSwimmers(sheetPayloadFor(), 'keep', { sourceIsAuthoritative: true });
   check('after "import as separate", a re-sync does not create a further duplicate', window.eval('SWIMMERS')[0].pbs.length === sepBefore);
@@ -608,7 +608,7 @@ setTimeout(async () => {
   check('the Google Sheets sync message includes the suppression note and keeps the dialog open for it',
     /seSuppressedNote/.test(html) && /hasNotableWarning = !!\([^)]*seSuppressedNote/.test(html));
   window.eval(`SWIMMERS = ${JSON.stringify(artyRoster)};`);
-  artyMatch = await loadArty(); window.seSetAllDupChoices(0, 'replace'); window.seApplyImport(); window.hideSeImportModal();
+  artyMatch = await loadNic(); window.seSetAllDupChoices(0, 'replace'); window.seApplyImport(); window.hideSeImportModal();
   window.applySwimmersUpload(sheetPayloadFor(), 'merge', '');
   check('manual Upload -> Merge likewise does not re-ingest the old rows and says so',
     window.eval('SWIMMERS')[0].pbs.filter(isOldRow).length === 0 && /not re-added/.test(doc.getElementById('dataStatus').textContent));
@@ -643,10 +643,10 @@ setTimeout(async () => {
   check('ticking a suggested-match checkbox keeps its list at 77 and the conflicts list at 55', list('confirm').scrollTop === 77 && list('conflicts').scrollTop === 55);
   window.hideSeImportModal();
 
-  // Arty flow: Probable duplicates list + opened detail boxes with their own inner scroll.
-  // (loadArty() relies on the Arty file stub; the fixture flow above replaced it, so restore it.)
+  // Nic flow: Probable duplicates list + opened detail boxes with their own inner scroll.
+  // (loadNic() relies on the Nic file stub; the fixture flow above replaced it, so restore it.)
   window.readXlsxRows = async (buf) => ({ sheetName: 'Top Times(0)', rows: new TextDecoder().decode(buf).startsWith('__SC__') ? artyRows.sc : artyRows.lc });
-  artyMatch = await loadArty();
+  artyMatch = await loadNic();
   list('dups').scrollTop = 140;
   const detailsEl = k => doc.querySelector(`#seImportBody details[data-keep="${k}"]`);
   check('fixture sanity: the auto-matched and will-be-added detail boxes exist', !!detailsEl('auto') && !!detailsEl('adds'));
@@ -663,10 +663,10 @@ setTimeout(async () => {
 
   // Keep / Hide / Remove: wording must match what the code really does.
   check('the sync option has a plain-English label about swimmers not in the Sheet', /Swimmers on the dashboard but not in the Google Sheet/.test(html));
-  check('the three options say what they do', /Keep \(leave them as they are\)/.test(html) && /Hide \(keep their data, hide from tabs\)/.test(html) && /Remove \(delete swimmer and all their PBs\)/.test(html));
+  check('the three options say what they do', /Keep \(leave them as they are\)/.test(html) && /Hide \(keep their data, hide from tabs\)/.test(html) && /Remove \(delete swimmer and all their swimming results\)/.test(html));
   const helpTxt = html.slice(html.indexOf('This only affects swimmers who can'), html.indexOf('This only affects swimmers who can') + 1400);
   check('the help text says matching is by name and date of birth, that PBs of swimmers in the Sheet are kept, and warns that Remove deletes PBs',
-    /matched\s+by name and date of birth/.test(helpTxt) && /manually\s+added and SE-imported PBs are always kept/.test(helpTxt) && /Remove<\/strong> - the swimmer and <em>all<\/em> their PBs/.test(helpTxt) && /asked to confirm first/.test(helpTxt) && /Download a backup if you're unsure/.test(helpTxt));
+    /matched\s+by name and date of birth/.test(helpTxt) && /manually\s+added and SE-imported swimming results are always kept/.test(helpTxt) && /Remove<\/strong> - the swimmer and <em>all<\/em> their swimming results/.test(helpTxt) && /asked to confirm first/.test(helpTxt) && /Download a backup if you're unsure/.test(helpTxt));
   check('no em-dash in the new help text', !helpTxt.slice(0, helpTxt.indexOf('</div>')).includes('\u2014'));
 
   // ...and verify those claims are TRUE, rather than just written down.
@@ -707,12 +707,12 @@ setTimeout(async () => {
     await window.startSync();
   }
   const rosterForRemove = () => ([
-    { id: 'arty', name: 'Arty Sushinski', dob: '2014-10-12', gender: 'Boys', source: 'sheet', pbs: [mkPb('50 Free', '33.25', '2026-07-11', 'se'), mkPb('100 Free', '1:10.92', '2026-07-05', 'manual'), mkPb('200 Free', '2:38.86', '2026-07-11', 'se')] },
+    { id: 'nic_id', name: 'Nic Marlowe', dob: '2014-08-14', gender: 'Boys', source: 'sheet', pbs: [mkPb('50 Free', '33.25', '2026-07-11', 'se'), mkPb('100 Free', '1:10.92', '2026-07-05', 'manual'), mkPb('200 Free', '2:38.86', '2026-07-11', 'se')] },
     { id: 'keeper', name: 'Keeper One', dob: '2012-05-05', gender: 'Girls', source: 'sheet', pbs: [mkPb('50 Free', '35.00', '2026-01-01', 'manual')] },
     { id: 'manual_only', name: 'Manual Only', dob: '2011-01-01', gender: 'Boys', source: 'local', pbs: [mkPb('50 Back', '40.00', '2026-01-01', 'manual')] },
   ]);
-  // the Sheet has renamed Arty to Artyom (same date of birth) and still has Keeper
-  const renamedSheet = [sheetSw('Artyom Sushinski', '2014-10-12', 'Boys'), sheetSw('Keeper One', '2012-05-05', 'Girls')];
+  // the Sheet has renamed Nic to Nicholas (same date of birth) and still has Keeper
+  const renamedSheet = [sheetSw('Nicholas Marlowe', '2014-08-14', 'Boys'), sheetSw('Keeper One', '2012-05-05', 'Girls')];
 
   // A. Cancel: nothing changes, the reason is shown, and the rename is flagged by name.
   window.eval(`SWIMMERS = ${JSON.stringify(rosterForRemove())};`);
@@ -721,9 +721,9 @@ setTimeout(async () => {
   await runSync('remove', renamedSheet);
   check('Remove + a swimmer missing from the Sheet: the coach is asked to confirm exactly once', confirmCalls.length === 1);
   const warnMsg = confirmCalls[0] || '';
-  check('the warning names the swimmers who would be deleted and their PB counts', /Arty Sushinski \(3 PBs\)/.test(warnMsg) && /Manual Only \(1 PB\)/.test(warnMsg));
-  check('the warning gives the total PBs that would be lost (4) and says manual/SE-imported ones are included', /ALL 4 of their PBs/.test(warnMsg) && /manually added and SE-imported/.test(warnMsg));
-  check('the warning flags the Arty -> Artyom case as a possible rename and names the Sheet swimmer', /Arty Sushinski[^\n]*possible rename[^\n]*"Artyom Sushinski"/.test(warnMsg));
+  check('the warning names the swimmers who would be deleted and their PB counts', /Nic Marlowe \(3 swimming results\)/.test(warnMsg) && /Manual Only \(1 swimming result\)/.test(warnMsg));
+  check('the warning gives the total PBs that would be lost (4) and says manual/SE-imported ones are included', /ALL 4 of their swimming results/.test(warnMsg) && /manually added and SE-imported/.test(warnMsg));
+  check('the warning flags the Nic -> Nicholas case as a possible rename and names the Sheet swimmer', /Nic Marlowe[^\n]*possible rename[^\n]*"Nicholas Marlowe"/.test(warnMsg));
   check('the warning does NOT claim a rename for a swimmer with no lookalike (Manual Only)', !/Manual Only[^\n]*possible rename/.test(warnMsg));
   check('the warning explains Cancel changes nothing and suggests Keep or Hide', /Cancel = stop; nothing will be changed/.test(warnMsg) && /Keep or Hide/.test(warnMsg));
   check('Cancel leaves the dashboard EXACTLY as it was (no swimmer or PB removed or added)', JSON.stringify(window.eval('SWIMMERS')) === beforeCancel);
@@ -736,12 +736,12 @@ setTimeout(async () => {
   confirmAnswer = true;
   await runSync('remove', renamedSheet);
   const afterOk = window.eval('SWIMMERS');
-  check('confirming deletes the missing swimmers (Arty and Manual Only) and keeps the one still in the Sheet', !afterOk.some(x => x.id === 'arty') && !afterOk.some(x => x.id === 'manual_only') && afterOk.some(x => x.id === 'keeper'));
+  check('confirming deletes the missing swimmers (Nic and Manual Only) and keeps the one still in the Sheet', !afterOk.some(x => x.id === 'nic_id') && !afterOk.some(x => x.id === 'manual_only') && afterOk.some(x => x.id === 'keeper'));
   check('confirming records the sync as completed', !!window.localStorage.getItem('coach_SHEETS_LAST_SYNC'));
 
   // C. Nobody would be deleted -> no prompt at all.
   window.eval(`SWIMMERS = ${JSON.stringify(rosterForRemove())};`);
-  await runSync('remove', [sheetSw('Arty Sushinski', '2014-10-12', 'Boys'), sheetSw('Keeper One', '2012-05-05', 'Girls'), sheetSw('Manual Only', '2011-01-01', 'Boys')]);
+  await runSync('remove', [sheetSw('Nic Marlowe', '2014-08-14', 'Boys'), sheetSw('Keeper One', '2012-05-05', 'Girls'), sheetSw('Manual Only', '2011-01-01', 'Boys')]);
   check('Remove with nobody missing from the Sheet asks nothing', confirmCalls.length === 0);
 
   // D. Keep and Hide never prompt, even with swimmers missing.
@@ -749,7 +749,7 @@ setTimeout(async () => {
     window.eval(`SWIMMERS = ${JSON.stringify(rosterForRemove())};`);
     await runSync(mode, renamedSheet);
     check(`"${mode}" with swimmers missing from the Sheet does not prompt`, confirmCalls.length === 0);
-    check(`"${mode}" keeps the missing swimmers and their PBs`, window.eval('SWIMMERS').find(x => x.id === 'arty').pbs.length === 3);
+    check(`"${mode}" keeps the missing swimmers and their PBs`, window.eval('SWIMMERS').find(x => x.id === 'nic_id').pbs.length === 3);
   }
 
   // E. The warned list is EXACTLY the removed list (same matching rule), including name case/spacing.
@@ -771,7 +771,7 @@ setTimeout(async () => {
   // F. Wording for a single swimmer, and truncation for a long list.
   window.eval(`SWIMMERS = ${JSON.stringify([rosterForRemove()[1]])};`);
   const one = window.buildRemoveWarning(window.findSwimmersRemovedBySync([]));
-  check('a single swimmer reads naturally ("1 swimmer who is on the dashboard", "ALL 1 of their PB")', /DELETE 1 swimmer who is on/.test(one) && /ALL 1 of their PB /.test(one));
+  check('a single swimmer reads naturally ("1 swimmer who is on the dashboard", "ALL 1 of their PB")', /DELETE 1 swimmer who is on/.test(one) && /ALL 1 of their swimming result /.test(one));
   const many = Array.from({ length: 13 }, (_, i) => ({ id: 'm' + i, name: 'Swimmer ' + i, dob: '2012-01-' + String(i + 1).padStart(2, '0'), gender: 'Boys', source: 'local', pbs: [] }));
   window.eval(`SWIMMERS = ${JSON.stringify(many)};`);
   const longMsg = window.buildRemoveWarning(window.findSwimmersRemovedBySync([]));
@@ -780,8 +780,8 @@ setTimeout(async () => {
   // ════════════════════════════════════════════════════════════════════
   // ROUND 7 - Apply Import must only be live when applying would change something
   // ════════════════════════════════════════════════════════════════════
-  // Reported: after syncing Arty from the Google Sheet and then from SE (with updates to match
-  // SE), reviewing the SAME SE data again auto-matched Arty with nothing to import, yet Apply
+  // Reported: after syncing Nic from the Google Sheet and then from SE (with updates to match
+  // SE), reviewing the SAME SE data again auto-matched Nic with nothing to import, yet Apply
   // Import stayed enabled (and the note promised "0 new PB results").
   window.readXlsxRows = async (buf) => ({ sheetName: 'Top Times(0)', rows: new TextDecoder().decode(buf).startsWith('__SC__') ? artyRows.sc : artyRows.lc });
   const applyBtn = () => [...doc.querySelectorAll('#seImportBody button')].find(b => /Apply Import/.test(b.textContent));
@@ -797,7 +797,7 @@ setTimeout(async () => {
   // 1. Fresh roster vs SE: there ARE changes -> enabled, and the note says what will happen.
   await loadWith(artyRoster);
   check('with real changes to make (2 new PBs), Apply Import is enabled', applyBtn().disabled === false);
-  check('...and the note says what applying will do', /Applying will add 2 new PB result\(s\)/.test(noteTxt()));
+  check('...and the note says what applying will do', /Applying will add 2 new swimming result\(s\)/.test(noteTxt()));
   // After the coach's actions: replace all, apply -> roster now matches SE.
   window.seSetAllDupChoices(0, 'replace'); window.seApplyImport(); window.hideSeImportModal();
   const syncedRoster = JSON.parse(JSON.stringify(window.eval('SWIMMERS')));
@@ -807,8 +807,8 @@ setTimeout(async () => {
   check('the already-matching swimmer is still auto-matched (as the coach saw)', m2.match.status === 'matched-se');
   check('REPORTED CASE: nothing to add, update, conflict or backfill, so Apply Import is DISABLED', applyBtn().disabled === true);
   check('...and it is the real disabled state (the button greys out via the :disabled style), not just a note', applyBtn().hasAttribute('disabled'));
-  check('...the note says "Nothing to import" and that all 15 results already match what is on file', /Nothing to import\./.test(noteTxt()) && /15 result\(s\) already match what's on file/.test(noteTxt()));
-  check('...the misleading "Applying will add 0 new PB result(s)" text is gone', !/add 0 new PB/.test(noteTxt()));
+  check('...the note says "Nothing to import" and that all 15 results already match what is on file', /Nothing to import\./.test(noteTxt()) && /15 result\(s\) already match what's in the dashboard/.test(noteTxt()));
+  check('...the misleading "Applying will add 0 new swimming result(s)" text is gone', !/add 0 new swimming/.test(noteTxt()));
   check('...and no empty "will be added" detail box is shown', !doc.querySelector('#seImportBody details[data-keep="adds"]'));
   window.hideSeImportModal();
 
@@ -823,7 +823,7 @@ setTimeout(async () => {
   check('...the note says the 3 are set to Skip and that the coach can change that', /3 probable duplicate\(s\) set to Skip/.test(noteTxt()) && /change a Skip or Keep choice/.test(noteTxt()));
   const dupIdx3 = m3.se.entries.indexOf(m3.duplicates[0].entry);
   window.seSetDupChoice(0, dupIdx3, 'replace');
-  check('choosing Replace on one duplicate enables Apply Import', applyBtn().disabled === false && /update 1 existing PB record\(s\)/.test(noteTxt()));
+  check('choosing Replace on one duplicate enables Apply Import', applyBtn().disabled === false && /update 1 existing swimming result\(s\)/.test(noteTxt()));
   window.seSetDupChoice(0, dupIdx3, 'skip');
   check('putting it back to Skip disables it again (live, not one-way)', applyBtn().disabled === true);
   window.hideSeImportModal();
@@ -836,17 +836,17 @@ setTimeout(async () => {
   check('fixture sanity: exactly one time conflict', window.seComputeOutcomes(m4).filter(o => o.outcome === 'conflict').length === 1);
   check('a lone conflict left on "Keep existing" is no change: Apply Import is disabled', applyBtn().disabled === true && /1 time conflict\(s\) set to Keep existing/.test(noteTxt()));
   const c4 = window.seComputeOutcomes(m4).find(o => o.outcome === 'conflict');
-  window.seSetDecision(window.seDecisionKey('1745801', c4), 'incoming');
-  check('choosing "Use SE report" enables Apply Import and the note says so', applyBtn().disabled === false && /replace 1 time\(s\) on file with the SE report's/.test(noteTxt()));
+  window.seSetDecision(window.seDecisionKey('7000001', c4), 'incoming');
+  check('choosing "Use SE report" enables Apply Import and the note says so', applyBtn().disabled === false && /replace 1 time\(s\) in the dashboard with the SE report's/.test(noteTxt()));
   window.hideSeImportModal();
 
   // 5. SE # to fill in is a change even when no PB differs.
-  const noSe = JSON.parse(JSON.stringify(syncedRoster)); delete noSe[0].se; noSe[0].name = 'Artyom Sushinski';
+  const noSe = JSON.parse(JSON.stringify(syncedRoster)); delete noSe[0].se; noSe[0].name = 'Nicholas Marlowe';
   const m5 = await loadWith(noSe);
   check('fixture sanity: matched by name+DOB with no SE # on the roster, no PB differences', m5.match.status === 'matched-name' && window.seComputeOutcomes(m5).every(o => o.outcome === 'noop'));
   check('a missing SE # that would be filled in counts as a change: Apply Import is enabled, and the note says so', applyBtn().disabled === false && /fill in the SE # for 1 swimmer\(s\)/.test(noteTxt()));
   window.seApplyImport();
-  check('...and applying really does fill it in', window.eval('SWIMMERS')[0].se === '1745801');
+  check('...and applying really does fill it in', window.eval('SWIMMERS')[0].se === '7000001');
   window.hideSeImportModal();
 
   // 6. Nothing selected at all (a suggested match left unticked) is still disabled, with the older wording.
