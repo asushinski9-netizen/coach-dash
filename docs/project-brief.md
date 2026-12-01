@@ -20,7 +20,7 @@ Swimming club **coaches** — not swimmers or parents.
 9. Let `pbs` hold genuine history without losing any of it to a routine merge (v2.10).
 10. **(v2.11)** Let the coach validate and correct manually tracked PBs against the *official* SE record — without either source silently overwriting the other, and with the coach in control of every identity match and every conflicting time.
 11. **(Done in v2.12)** The Google Sheet feed carries full dated history; a swimmer is the same swimmer across a corrected date of birth; data is never deleted automatically on a sync.
-12. **(Planned, v2.13–v2.14)** Swimmers and Data tabs, then progression insights built on the full history.
+12. The Roster shipped in v2.13. The Data tab and progression insights remain on the roadmap.
 
 ## What It Is Not
 - Not a race-results entry tool; not a live feed (sync/import are always coach-triggered); not multi-user or server-based (data is in `localStorage`; sharing is by Sheets/GitHub sync, JSON files, or a backup bundle); no per-coach authentication (known-bugs #1/#2).
@@ -33,19 +33,14 @@ Swimming club **coaches** — not swimmers or parents.
 | File | Purpose |
 |---|---|
 | `index.html` | This project — self-contained, no build step |
-| `apps_script_v2.2.3.gs` | Apps Script Web App for Sheets sync — **to be replaced in v2.12** (full dated history) |
+| [Apps Script v2.2.4](../backend/apps_script_v2.2.4.gs) | Sheets sync with full dated history |
 | `county_qt.json` / `regional_qt.json` | QT data, hosted on GitHub for sync (the repo is **public**) |
 | `swimmers_pb.json` | Exportable/importable swimmer profiles and PBs |
 | `swim-dash/index.html` | Individual swimmer dashboard (separate project) |
 | `se-pb-import-and-history-plan.md` | Plan, as-built notes, proposed roadmap |
 | `se-matching-scenarios.md` | Exactly how the SE import matches swimmers (auto / suggested / skipped) |
-| `test_*.js`, `probe_*.js`, fixtures | Dev-time tests (see `architecture.md`); fixtures contain personal data, keep private |
-| `user_test_script_v2.11.md` | Coach manual test script (UAT passed) |
+| `test_*.js`, `probe_*.js`, fixtures | Dev-time tests (see `architecture.md`); synthetic fixtures in `tests/fixtures/` |
+| [v2.11 coach script](../archive/previous-test-scripts/user_test_script_v2.11.md) | Coach manual test script (UAT passed) |
 
 ## Current Version
-**v2.13** (dashboard v2.13.8; Apps Script 2.2.4 build b5): everything in v2.12 plus the 🏊 Roster tab (County-style swimmer cards with ALL swimming results, flags, sort, interactive pies and phone chips), accurate footer counts on County/Regional, and review-screen wording polish. 979 automated checks passing; coach UAT passed. See `session-log.md` and handover Section 11.
-
-## Next Planned Work — read `coach_dashboard_handover.md` first
-- **v2.13 "Tabs"**: dedicated Swimmers tab (known-bugs #9) and a Data tab; candidates: filter footer counts (#20), a redesigned sync message (#23), System Settings / maintenance mode (#27), a merge-duplicates tool, acknowledging warnings (#14).
-- **Before v2.14**: rename the `pbs` field (known-bugs #19).
-- **v2.14 "Progression"**: the visual progression / all-results view, built on the full history.
+**v2.13** (dashboard v2.13.8; Apps Script 2.2.4 build b5): everything in v2.12 plus the 🏊 Roster tab (County-style swimmer cards with ALL swimming results, flags, sort, interactive pies and phone chips), accurate footer counts on County/Regional, and review-screen wording polish. See the [handover](../HANDOVER.md) for the testing baseline and [issue register](known-bugs-and-fixes.md) for remaining work.
