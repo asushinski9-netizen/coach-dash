@@ -211,7 +211,7 @@ setTimeout(async () => {
   w.eval('SWIMMERS=' + JSON.stringify(ROSTER)); w.renderOverview();
   check('refresh: a data change that re-renders the other tabs refreshes the open Roster (sync, upload, import)', cards().length === 7);
 
-  check('build marker: the page title says v2.13.7 or later', /<title>[^<]*v2\.13\.([7-9]|\d{2})/.test(html));
+  check('the page title identifies the v2.14.3 candidate', /<title>[^<]*v2\.14\.3<\/title>/.test(html));
   console.log('\n' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
   process.exit(failures ? 1 : 0);
 }, 100);

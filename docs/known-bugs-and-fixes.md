@@ -6,8 +6,6 @@ The numbers below are the project’s original local issue IDs. Use this registe
 
 | ID | Status | Scope or next decision |
 |---|---|---|
-| 23 | Next feature | Agree which sync warnings matter most to the coach. Keep the build warning visible and render each warning section safely. |
-| 14 | Approved in principle | Acknowledge recurring warnings. Decide fingerprint, undo and backup behaviour alongside the Data tab. |
 | 25 follow-up | Planned | Merge existing duplicate swimmers from the Roster. Retain every result unless the coach explicitly chooses removal. The corrected-DOB sync fix has shipped. |
 | 33 | Awaiting coach decisions | Define season boundaries, affected views, Specialty calculation and mobile presentation. |
 | 19 | Future schema change | Migrate the stored `pbs` field across imports, backups and the Apps Script payload before progression work. |
@@ -28,6 +26,7 @@ The numbers below are the project’s original local issue IDs. Use this registe
 
 | IDs | Outcome |
 |---|---|
+| 14, 23 | v2.14.3 candidate adds structured sync sections and per-browser acknowledgement with undo. Each acknowledgement binds a specific warning to a dashboard swimmer. Ambiguous fast-swim warnings remain visible. |
 | 6, 7 | Swim England import and the Overview fixture correction shipped. |
 | 9, 32 | The Roster exposes profiles and results. Its composition charts, phone chips and dropdowns use the same selection. |
 | 10, 11, 12, 21 | Shared identity matching, every dated Sheet result, corrected match wording and orphan reporting. |

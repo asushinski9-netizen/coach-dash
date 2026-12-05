@@ -1,6 +1,14 @@
 # Coach Dashboard changelog
 
-## Unreleased — repository reorganisation
+## v2.14.3 release candidate
+
+- The sync report separates review items from information, with swimmer counts, result totals, a build check and expandable sections for individual notes.
+- Coaches can acknowledge eligible items on this browser and undo that choice. Confirmed swimmer clears and successfully saved roster replacements reset acknowledgements.
+- Acknowledgements now distinguish individual swims, both sides of an SE membership change and same-name swimmers. Earlier summary acknowledgements can be reviewed again.
+- Preserve the skipped-row warning when only its total is available. Keep a resurfaced warning visible during the close countdown and preserve the latest error when editing acknowledgements.
+- Integrated the two recovered probes and added backup/restore coverage. See the [recovery record](docs/v2.14-recovery.md).
+
+## v2.13.8 repository reorganisation
 
 - Consolidated the issue register and retained the detailed release notes, patch files and original handover in the archive.
 - Moved the current Apps Script to `backend/` and preserved both earlier versions.

@@ -150,7 +150,7 @@ setTimeout(async () => {
   st = await runSync(bobPayload);
   check('E6 a bare array payload (oldest shape) still syncs', window.eval('SWIMMERS.length') === 1 && /synced/.test(st.textContent));
   st = await runSync({ version: '2.4', build: BUILD, swimmers: bobPayload, warnings: [warn, { ...warn, time: '24.50', date: '2026-07-08', rec: 6 }] });
-  check('E3b two warnings for the same event are both reported ("2 recent swims") and both named', /2 recent swims/.test(st.textContent) && /new swim 25\.00/.test(st.textContent) && /new swim 24\.50/.test(st.textContent));
+  check('E3b two warnings for the same event are both reported (section heading "2 unusually fast swims") and both named', /2 unusually fast swims/.test(st.textContent) && /new swim 25\.00/.test(st.textContent) && /new swim 24\.50/.test(st.textContent));
   st = await runSync({ version: '2.4', build: BUILD, swimmers: bobPayload, warnings: [{ ...warn, previousBestDate: undefined }] });
   check('E3c an older script with no previousBestDate still gives a readable line (no "on undefined")', /previous best 36\.00/.test(st.textContent) && !/undefined/.test(st.textContent));
   // build marker + history-check status (UAT R4: make it visible which code is actually running)
@@ -161,8 +161,8 @@ setTimeout(async () => {
   st = await runSync({ version: '2.3', swimmers: bobPayload });
   check('E3e an older script (no build, version 2.3) is labelled as such and the history check is off', /older script/.test(st.textContent) && /history check off/.test(st.textContent));
   st = await runSync({ version: '2.4', build: '<img src=x onerror="window.__x=true">', swimmers: bobPayload });
-  check('E3f a hostile build string is not shown', st.children.length === 0 && !/<img/.test(st.textContent) && /older script|unknown/.test(st.textContent));
-  check('E3g the page title carries the build (v2.13.x) so a stale cached file is obvious', /<title>[^<]*v2\.13\.\d+/.test(html));
+  check('E3f a hostile build string is not shown', !/<img/.test(st.textContent) && st.querySelectorAll('img, script, b, iframe').length === 0 && /older script|unknown/.test(st.textContent));
+  check('the page title identifies the v2.14.3 candidate', /<title>[^<]*v2\.14\.3<\/title>/.test(html));
   window.__x = false;
   const evil = [
     { ...warn, name: '<img src=x onerror="window.__x=true">' },
@@ -171,13 +171,13 @@ setTimeout(async () => {
     'junk', null,
   ];
   st = await runSync({ version: '2.4', build: BUILD, swimmers: bobPayload, warnings: evil });
-  check('E7 hostile warnings are shown as inert text (no element created, nothing executed)', st.children.length === 0 && window.__x === false);
-  check('E8 only the one valid warning was counted (1 swim)', /1 recent swim/.test(st.textContent));
+  check('E7 hostile warnings are shown as inert text (no element created, nothing executed)', st.querySelectorAll('img, script, b, iframe').length === 0 && window.__x === false);
+  check('E8 only the one valid warning was counted (1 swim)', /1 unusually fast swim\b/.test(st.textContent));
   st = await runSync({ version: '2.4', build: BUILD, swimmers: bobPayload, warnings: 'not an array' });
   check('E9 a non-array warnings field is ignored safely', window.eval('SWIMMERS.length') === 1 && !/unusually fast/.test(st.textContent));
-  const big = []; for (let i = 0; i < 200; i++) big.push({ ...warn, rec: i });
+  const big = []; for (let i = 0; i < 200; i++) big.push({ ...warn, rec: i, time: `${10 + Math.floor(i / 50)}.${String(10 + (i % 50)).padStart(2, '0')}` }); // distinct swims (the record number is not part of an item's identity)
   st = await runSync({ version: '2.4', build: BUILD, swimmers: bobPayload, warnings: big });
-  check('E10 an oversized warnings list is capped and the message stays short', st.textContent.length < 1800 && /and 47 more/.test(st.textContent));
+  check('E10 an oversized warnings list is capped (50 by the sanitiser) and listed inside its own collapsed section, not the summary', /50 unusually fast swims/.test(st.textContent) && st.querySelectorAll('details[data-note="fast"] li').length === 50 && st.querySelector('.sync-summary').textContent.length < 400);
 
   // ── F. sync reliability (UAT 4.0): retry on 404, timeout, clear messages ─────
   window.eval('SYNC_RETRY_DELAY_MS = 5');
@@ -254,7 +254,7 @@ setTimeout(async () => {
   const manyOld = []; for (let i = 0; i < 12; i++) manyOld.push(G('1:2' + (i % 10) + '.00', '2026-0' + (1 + (i % 6)) + '-1' + (i % 9), 'gala'));
   window.eval(`SWIMMERS = [{id:'s1',name:'Bob Baker',dob:'2013-10-18',gender:'Boys',source:'sheet',pbs:${JSON.stringify(manyOld)}}]`);
   st = await runSyncWith(async () => okResp({ version: '2.4', build: BUILD, swimmers: [{ name: 'Bob Baker', dob: '2013-10-18', gender: 'Boys', pbs: [T('50 Free', '30.00', '2026-07-01')] }] }), true);
-  check('G13 a long list is summarised (first few + "and N more") so the message stays short', /and 9 more/.test(st.textContent) && st.textContent.length < 1800);
+  check('G13 a long list sits in its own collapsed section (12 swims listed), the summary line stays short', /12 swims no longer in the Google Sheet/.test(st.textContent) && st.querySelectorAll('details[data-note="stale"] li').length === 12 && st.querySelector('.sync-summary').textContent.length < 400);
 
   // ── H. UAT S3: a stale deployment must be loud, not a footnote ───────────────────────────
   st = await runSync({ version: '2.4', build: '2.2.4-b1', swimmers: bobPayload });
@@ -263,7 +263,7 @@ setTimeout(async () => {
   st = await runSync({ version: '2.4', swimmers: bobPayload });
   check('H2 a script with NO build marker (an older deployment) is called out the same way', /no build marker/.test(st.textContent) && /New version/.test(st.textContent));
   st = await runSync({ version: '2.4', build: '<img src=x onerror="window.__x=true">', swimmers: bobPayload });
-  check('H3 a hostile build string is never echoed', st.children.length === 0 && !/<img/.test(st.textContent) && /no build marker/.test(st.textContent));
+  check('H3 a hostile build string is never echoed', !/<img/.test(st.textContent) && st.querySelectorAll('img, script, b, iframe').length === 0 && /no build marker/.test(st.textContent));
 
   // ── I. UAT S2c: rows skipped in the Results tab are surfaced, by record number ─────────────────
   const skippedRows = [
@@ -275,7 +275,7 @@ setTimeout(async () => {
   st = await runSync({ version: '2.4', build: BUILD, swimmers: bobPayload, stats: { skippedRows, skippedTotal: 7 } });
   check('I1 skipped rows are reported with their count and the record number of each', /7 rows in the Results tab were skipped/.test(st.textContent) && /record 809/.test(st.textContent) && /record 810/.test(st.textContent) && /record 811/.test(st.textContent));
   check('I2 the reason is in words, including the wrong-column hint and the unrecognised event', /150 column/.test(st.textContent) && /wrong column/.test(st.textContent) && /"100 FR"/.test(st.textContent) && /not recognised/.test(st.textContent));
-  check('I3 only the first three are listed, the rest summarised', !/Hill, Anthony/.test(st.textContent) && /and 4 more/.test(st.textContent));
+  check('I3 (v2.14) all four listed rows are in a table, and the rest of the 7 are summarised as "3 more not listed"', /Hill, Anthony/.test(st.textContent) && st.querySelectorAll('details[data-note="skipped"] tbody tr').length === 4 && /3 more not listed/.test(st.textContent));
   check('I4 it holds the dialog open (it may be a real swim lost to a typo)', doc.getElementById('syncCloseBtn').style.display === '');
   st = await runSync({ version: '2.4', build: BUILD, swimmers: bobPayload, stats: { skippedRows: [skippedRows[3]], skippedTotal: 1 } });
   check('I5 a row with no record number falls back to its Sheet row', /1 row in the Results tab was skipped/.test(st.textContent) && /Sheet row 815/.test(st.textContent));
@@ -283,7 +283,7 @@ setTimeout(async () => {
   check('I6 nothing skipped: no note (DQ rows are intentionally excluded and not reported)', !/skipped/.test(st.textContent));
   window.__x = false;
   st = await runSync({ version: '2.4', build: BUILD, swimmers: bobPayload, stats: { skippedRows: [{ row: 5, rec: 1, reason: 'time', name: '<img src=x onerror="window.__x=true">', detail: '<b>x</b>' }, 'junk', null, { row: 'a', reason: 'bogus', name: 1 }], skippedTotal: 1 } });
-  check('I7 hostile or malformed skipped-row data is shown as inert text or dropped', st.children.length === 0 && window.__x === false);
+  check('I7 hostile or malformed skipped-row data is shown as inert text or dropped', st.querySelectorAll('img, script, b, iframe').length === 0 && window.__x === false);
   st = await runSync({ version: '2.4', build: BUILD, swimmers: bobPayload, stats: 'nonsense' });
   check('I8 a malformed stats field is ignored safely', window.eval('SWIMMERS.length') === 1);
   st = await runSync({ version: '2.3', swimmers: bobPayload });
