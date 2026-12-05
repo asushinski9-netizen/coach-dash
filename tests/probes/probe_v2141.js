@@ -152,6 +152,23 @@ setTimeout(async () => {
   w.localStorage.removeItem('coach_ACK_NOTES');
   check('X4 acknowledgements are per browser only: not part of the backup bundle', !/coach_ACK_NOTES/.test(html.slice(html.indexOf('function downloadBackupBundle'), html.indexOf('function loadBackupFile'))));
 
+  w.eval('COUNTY_QT=' + fs.readFileSync(path.join(dir, 'county_qt.json'), 'utf8') + '.times');
+  await sync(full({ stats: { skippedTotal: 7, skippedRows: [] } }));
+  check('a skipped-row total without usable details still warns and holds the modal open',
+    /7 rows/.test(sec('skipped')?.textContent || '') && closeVisible());
+
+  await sync(full({ warnings: [warn()] }));
+  click(items('fast')[0].querySelector('button'));
+  await sync(full({ warnings: [warn()] }));
+  click(doc.querySelector('#syncAckList button'));
+  check('undo during the clean-sync countdown keeps the resurfaced warning open',
+    !!sec('fast') && closeVisible() && w.eval('_syncCloseTimer === null'));
+  click(items('fast')[0].querySelector('button'));
+  await sync({ error: true, message: 'Retry required.' });
+  click(doc.querySelector('#syncAckList button'));
+  check('changing an acknowledgement after a failed sync preserves its error',
+    /Retry required/.test(st().textContent) && !sec('fast'));
+
   // ═══ unchanged behaviour ═══
   const e1 = await sync({ version: '2.3', swimmers: bob([T('50 Free', '36.00', '2026-03-14')]) });
   check('R1 an older (v2.3) payload still syncs, labelled as an older script', /synced/.test(e1.textContent) && /older script/.test(e1.textContent));

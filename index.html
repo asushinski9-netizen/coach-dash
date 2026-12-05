@@ -3339,7 +3339,7 @@ function loadSwimmersFile() {
     const note = describeSanitiseIssues(skipped, datesDropped, seDropped, pbSourceDropped);
     if (SWIMMERS.length > 0) {
       showDataConflict('swimmers', clean,
-        `You already have ${SWIMMERS.length} swimmer(s) loaded. Replace will discard them and load only the file's ${clean.length} swimmer(s). Merge will match by name + date of birth, keeping the faster PB for each event.`,
+        `You already have ${SWIMMERS.length} swimmer(s) loaded. Replace will clear acknowledged sync notes, discard the current swimmers and load only the file's ${clean.length} swimmer(s). Merge will match by name + date of birth, keeping the faster PB for each event.`,
         { merge: true }, note);
     } else {
       applySwimmersUpload(clean, 'replace', note);
@@ -3372,7 +3372,10 @@ function applySwimmersUpload(clean, mode, note) {
     SWIMMERS = clean;
     ensureUniqueIds(SWIMMERS);
     saveOk = lsSet('coach_SWIMMERS', JSON.stringify(SWIMMERS));
-    if (saveOk) setDataStatus('success', `✅ Replaced - ${SWIMMERS.length} swimmer(s) loaded.${note}`);
+    if (saveOk) {
+      clearSwimmerAcknowledgements();
+      setDataStatus('success', `✅ Replaced - ${SWIMMERS.length} swimmer(s) loaded.${note}`);
+    }
   }
   if (!saveOk) setDataError('⚠️ Loaded in this session, but could not save to browser storage (it may be full, or private browsing may be blocking it). Download a backup now - this data will be lost on reload.');
   checkLocalStorageSize();
@@ -3523,7 +3526,7 @@ function clearData(kind) {
     SWIMMERS = [];
     localStorage.removeItem('coach_SWIMMERS');
     localStorage.removeItem('coach_SHEETS_LAST_SYNC');
-    localStorage.removeItem('coach_ACK_NOTES'); // acknowledgements belong to the swimmers they were about
+    clearSwimmerAcknowledgements();
   }
   if (kind === 'county' || kind === 'all') {
     COUNTY_QT = []; COUNTY_QT_META = { title: '', dateFrom: '', dateTo: '' };
@@ -3542,7 +3545,6 @@ function clearData(kind) {
   updateMetaDisplay('county');
   updateMetaDisplay('regional');
   renderCounty(); renderRegional(); renderOverview();
-  _syncModel = null; renderAckList();
   setDataStatus('success', `✅ Cleared ${labels[kind]}.`);
 }
 
@@ -3611,7 +3613,7 @@ function loadBackupFile() {
 
     const lines = [];
     if (swimmersResult) {
-      lines.push(`• Swimmers: your current ${SWIMMERS.length} → ${swimmersResult.clean.length} from this backup`);
+      lines.push(`• Swimmers: your current ${SWIMMERS.length} → ${swimmersResult.clean.length} from this backup. Acknowledged sync notes will be cleared.`);
     } else {
       lines.push(`• Swimmers: not included in this backup - your current ${SWIMMERS.length} will be left as-is`);
     }
@@ -3680,6 +3682,7 @@ function applyBackupRestore({ swimmersResult, countyParsed, countyResult, region
   if (anySaveFailed) {
     setDataError('⚠️ Restored in this session, but one or more pieces could not be saved to browser storage (it may be full, or private browsing may be blocking it). Download a fresh backup now - this restore will be lost on reload.');
   } else {
+    if (swimmersResult) clearSwimmerAcknowledgements();
     setDataStatus('success', `✅ Restored from backup - ${notes.join('; ')}.`);
   }
 }
@@ -4367,6 +4370,11 @@ function sanitiseSyncWarnings(raw) {
 // mismatch, skipped Results rows, no QT data...) are never acknowledgeable. Deliberately not part of the backup bundle.
 const ACK_KEY = 'coach_ACK_NOTES', ACK_CAP = 500;
 const ACK_TYPES = ['fast', 'stale', 'seconflict', 'seprotected', 'sesuppressed', 'lookalike'];
+function clearSwimmerAcknowledgements() {
+  localStorage.removeItem(ACK_KEY);
+  _syncModel = null;
+  renderAckList();
+}
 function loadAckStore() {
   let raw;
   try { raw = JSON.parse(localStorage.getItem(ACK_KEY) || '{}'); } catch (e) { return Object.create(null); }
@@ -4444,7 +4452,7 @@ function renderSyncResult(base, notes, keepOpen) {
   notes.forEach(n => {
     let its = n.items || [];
     if (n.ack) { const keep = its.filter(i => !store[i.fp]); hidden += its.length - keep.length; if (its.length > keep.length) hiddenBy[n.id] = its.length - keep.length; its = keep; }
-    if (its.length || (n.table && n.table.length)) visible.push({ ...n, items: its });
+    if (its.length || (n.table && n.total > 0)) visible.push({ ...n, items: its });
   });
   el.style.display = 'block'; el.className = 'sync-success';
   el.style.padding = '10px 12px'; el.style.borderRadius = '8px'; el.style.marginBottom = '14px'; el.style.lineHeight = '1.6'; el.style.fontSize = '0.78rem';
@@ -4500,7 +4508,16 @@ function renderSyncResult(base, notes, keepOpen) {
   });
   return visible;
 }
-function redrawSyncResult(keepOpen) { if (_syncModel) renderSyncResult(_syncModel.base, _syncModel.notes, keepOpen); }
+function redrawSyncResult(keepOpen) {
+  if (!_syncModel) return;
+  const visibleNotes = renderSyncResult(_syncModel.base, _syncModel.notes, keepOpen);
+  if (_syncCloseTimer && visibleNotes.some(n => !n.info)) {
+    clearInterval(_syncCloseTimer);
+    _syncCloseTimer = null;
+    document.querySelector('#syncModal .modal-close').textContent = '✕';
+    document.getElementById('syncCloseBtn').style.display = '';
+  }
+}
 
 async function startSync() {
   let syncUrl = (localStorage.getItem('coach_SYNC_URL') || SHEETS_SYNC_URL || '').trim();
@@ -6274,6 +6291,7 @@ function seRenderSummaryStep() {
 }
 
 function setSyncStatus(type, msg) {
+  _syncModel = null;
   const el = document.getElementById('syncStatus');
   if (!el) return;
   el.style.display = 'block';
