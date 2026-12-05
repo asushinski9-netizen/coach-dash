@@ -10,3 +10,18 @@
 8. If production needs a rollback, use **Revert** on the merged PR when available. Review and test the generated revert PR, merge it and verify Pages again. A code rollback does not recover browser data. Restore a coach backup only with explicit confirmation.
 
 The CI configuration installs Node from .nvmrc, Python 3.12 and the locked dependencies. These steps use GitHub's browser UI and the repository's Actions workflow. For this frontend release, retain the existing Google Apps Script deployment. When backend code changes in a future release, update both build markers and publish a new version within the existing deployment.
+
+## Updating the actions used by regression
+
+GitHub runs checkout and the two setup actions with the JavaScript runtime declared by each action. The dashboard tests use the Node version in `.nvmrc` and the jsdom version in `package-lock.json`. An action runtime warning can therefore appear even when the tests already use Node 24. [GitHub's Node 20 migration notice](https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/)
+
+| Action pinned for v2.14.3 | Compatibility with this workflow |
+| --- | --- |
+| [checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1) | The v7 restrictions on privileged triggers do not apply to the existing `pull_request`, `push` and manual triggers. Keep `persist-credentials: false`. |
+| [setup-node v7.2.0](https://github.com/actions/setup-node/releases/tag/v7.2.0) | The workflow uses explicit npm caching and installs from the lockfile. It does not publish packages or depend on the dummy registry token removed in v7. |
+| [setup-python v7.1.0](https://github.com/actions/setup-python/releases/tag/v7.1.0) | v7 removed the `pip-install` input. The workflow already installs requirements in a separate step and uses the requirements file for pip caching. |
+
+1. Open each action's **Releases** page. Read the stable release notes and the breaking changes for each intervening major version. From the tag, open `action.yml` and inspect `runs.using`. Compare the documented minimum runner version with **Checks → regression → Set up job**. All three pins above declare `node24`.
+2. Open the release tag's commit on GitHub and copy its full commit SHA. On the release branch, edit the three `uses` references in `.github/workflows/tests.yml`. Keep the release tag beside each SHA as a comment so the pin can be checked in a browser. Commit the workflow edit separately.
+3. In **Files changed**, verify the refs are the only workflow edits. Preserve the `regression` job name required by **Protect main**, event filters, permissions, checkout settings, caches, runtime selectors and install/test commands.
+4. Open **Checks → regression** on the new PR commit. In **Set up job**, verify the downloaded action SHAs. Check the setup output for the project runtimes, then open **Run npm test** and compare the total and suite count with the release baseline (1,174 checks across 24 suites for v2.14.3). Confirm zero failures. Search the complete job log for `Node.js 20 is deprecated` and inspect the run's warning annotations. Record the commit, run link and totals in the PR.
