@@ -130,7 +130,7 @@ setTimeout(async () => {
   doc.getElementById('syncMergeMode').value = 'keep'; await w.startSync();
   let st = doc.getElementById('syncStatus').textContent;
   check('#28 sync: the protected and suppressed notes both appear', /differed from the Google Sheet/.test(st) && /not re-added/.test(st));
-  check('#28 sync: those notes say "swimming result(s)" and have no PB wording', /SE-confirmed swimming result\(s\) differed/.test(st) && /Google Sheet swimming result\(s\) for/.test(st) && !OLD_WORDING.test(st));
+  check('#28 sync: those notes say "swimming result(s)" and have no PB wording', /1 SE-confirmed swimming result differed/.test(st) && /1 Google Sheet swimming result not re-added/.test(st) && !OLD_WORDING.test(st));
   w.eval('SWIMMERS=' + JSON.stringify([{ id: 'n', name: 'Nicole Test', dob: '2014-10-12', gender: 'Girls', source: 'sheet', pbs: [seEntry] }]));
   w.applySwimmersUpload([{ name: 'Nicole Test', dob: '2014-10-12', gender: 'Girls', pbs: sheetPbs }], 'merge', '');
   st = doc.getElementById('dataStatus').textContent;

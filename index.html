@@ -4351,7 +4351,7 @@ function sanitiseSyncWarnings(raw) {
     if (typeof w.name !== 'string' || !w.name || !ALL_EVENTS.includes(w.event)) return;
     if (typeof w.time !== 'string' || !timeRe.test(w.time)) return;
     out.push({
-      name: w.name.slice(0, 60), event: w.event, course: w.course === 'L' ? 'L' : 'S',
+      name: w.name.slice(0, 60), identifiable: w.name.length <= 60 && ['S', 'L'].includes(w.course), event: w.event, course: w.course === 'L' ? 'L' : 'S',
       date: (typeof w.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.date)) ? w.date : '',
       time: w.time,
       previousBest: (typeof w.previousBest === 'string' && timeRe.test(w.previousBest)) ? w.previousBest : '',
@@ -4384,7 +4384,7 @@ function loadAckStore() {
   for (const k of Object.keys(raw)) {
     if (n >= ACK_CAP) break;
     const v = raw[k];
-    if (k.length > 200 || !v || typeof v !== 'object' || !ACK_TYPES.includes(v.type) || typeof v.label !== 'string') continue;
+    if (k.length > (k.startsWith('ack2:') ? 2048 : 200) || !v || typeof v !== 'object' || !ACK_TYPES.includes(v.type) || typeof v.label !== 'string') continue;
     out[k] = { type: v.type, label: v.label.slice(0, 300), at: Number.isFinite(v.at) ? v.at : 0 };
     n++;
   }
@@ -4427,13 +4427,16 @@ function renderAckList() {
   const body = syncEl('div', 'sync-note-body'), ul = syncEl('ul');
   keys.forEach(k => {
     const li = syncEl('li'); li.setAttribute('data-fp', k);
-    li.appendChild(syncEl('span', null, store[k].label));
+    li.appendChild(syncEl('span', null, (k.startsWith('ack2:') ? '' : 'Earlier acknowledgement: ') + store[k].label));
     const b = syncEl('button', 'fbtn sync-unack-btn', 'Un-acknowledge'); b.type = 'button';
     b.addEventListener('click', () => unackItem(k));
     li.appendChild(b); ul.appendChild(li);
   });
   body.appendChild(ul);
-  body.appendChild(syncEl('div', 'sync-note-hint', 'Acknowledged items are hidden from sync results. Saved in this browser only.'));
+  body.appendChild(syncEl('div', 'sync-note-hint', 'Saved in this browser only.'));
+  if (keys.some(k => !k.startsWith('ack2:'))) {
+    body.appendChild(syncEl('div', 'sync-note-hint', 'Earlier acknowledgements are listed for reference. Review recurring warnings once to acknowledge their specific details.'));
+  }
   d.appendChild(body);
   d.open = wasOpen;
 }
@@ -4451,7 +4454,7 @@ function renderSyncResult(base, notes, keepOpen) {
   const visible = [];
   notes.forEach(n => {
     let its = n.items || [];
-    if (n.ack) { const keep = its.filter(i => !store[i.fp]); hidden += its.length - keep.length; if (its.length > keep.length) hiddenBy[n.id] = its.length - keep.length; its = keep; }
+    if (n.ack) { const keep = its.filter(i => !i.fp || !store[i.fp]); hidden += its.length - keep.length; if (its.length > keep.length) hiddenBy[n.id] = its.length - keep.length; its = keep; }
     if (its.length || (n.table && n.total > 0)) visible.push({ ...n, items: its });
   });
   el.style.display = 'block'; el.className = 'sync-success';
@@ -4488,16 +4491,18 @@ function renderSyncResult(base, notes, keepOpen) {
       if (n.total > n.table.length) body.appendChild(syncEl('div', 'sync-note-hint', `...and ${n.total - n.table.length} more not listed.`));
     } else {
       const shown = n.items.slice(0, SYNC_NOTE_ITEM_CAP);
-      if (n.ack && shown.length > 1) {
-        const all = syncEl('button', 'fbtn sync-ack-all', 'Acknowledge all'); all.type = 'button';
-        all.addEventListener('click', () => ackItems(n.id, shown));
+      const actionable = n.ack ? shown.filter(i => i.fp) : [];
+      if (actionable.length > 1) {
+        const all = syncEl('button', 'fbtn sync-ack-all', actionable.length === shown.length ? 'Acknowledge all' : 'Acknowledge identified items');
+        all.type = 'button';
+        all.addEventListener('click', () => ackItems(n.id, actionable));
         body.appendChild(all);
       }
       const ul = syncEl('ul');
       shown.forEach(i => {
-        const li = syncEl('li'); if (n.ack) li.setAttribute('data-fp', i.fp);
+        const li = syncEl('li'); if (n.ack && i.fp) li.setAttribute('data-fp', i.fp);
         li.appendChild(syncEl('span', null, i.text));
-        if (n.ack) { const b = syncEl('button', 'fbtn sync-ack-btn', 'Acknowledge'); b.type = 'button'; b.addEventListener('click', () => ackItems(n.id, [i])); li.appendChild(b); }
+        if (n.ack && i.fp) { const b = syncEl('button', 'fbtn sync-ack-btn', 'Acknowledge'); b.type = 'button'; b.addEventListener('click', () => ackItems(n.id, [i])); li.appendChild(b); }
         ul.appendChild(li);
       });
       body.appendChild(ul);
@@ -4620,8 +4625,44 @@ async function startSync() {
     const scriptLabel = scriptBuild ? 'Apps Script ' + scriptBuild : 'older script';
     const skipInfo = sanitiseSkippedRows(Array.isArray(data) ? null : data.stats);
     const dobChanges = result.dobChanges || [], lookalikes = result.lookalikes || [], stalePbs = result.stalePbs || [];
-    const uniq = arr => { const seen = new Set(); return arr.filter(x => !seen.has(x.fp) && seen.add(x.fp)); };
-    const byName = (type, names, text) => uniq((names || []).map(nm => ({ fp: `${type}|${nm}`, text: `${nm}: ${text}` })));
+    const rosterByKey = new Map(SWIMMERS.map(sw => [swimmerSyncKey(sw), sw]));
+    const sheetByName = new Map();
+    for (const sw of sheetSwimmers) {
+      const name = normaliseNameKey(sw.name);
+      if (!sheetByName.has(name)) sheetByName.set(name, []);
+      sheetByName.get(name).push(sw);
+    }
+    const ownerOf = sw => sw && rosterByKey.get(swimmerSyncKey(sw));
+    const swimFacts = pb => [pb.event, pb.course, pb.date, syncTimeToSec(pb.time)];
+    function warningItem(type, owner, facts, text) {
+      const key = owner && 'ack2:' + JSON.stringify([type, owner.id, owner.dob, ...facts]);
+      const fp = key && key.length <= 2048 ? key : null;
+      return { fp, text: fp ? text : text + ' (Cannot reliably identify this warning for acknowledgement.)' };
+    }
+    function distinctItems(items) {
+      const seen = new Set();
+      return items.filter(i => !i.fp || (!seen.has(i.fp) && seen.add(i.fp)));
+    }
+    function fastOwner(w) {
+      if (!w.identifiable || !w.date || !w.previousBest || !w.previousBestDate) return null;
+      const candidates = sheetByName.get(normaliseNameKey(w.name)) || [];
+      const matches = candidates.filter(sw => sw.pbs.some(pb => pb.event === w.event && pb.course === w.course &&
+        pb.date === w.date && syncTimeToSec(pb.time) === syncTimeToSec(w.time)));
+      return matches.length === 1 ? ownerOf(matches[0]) : null;
+    }
+    function seResultItems(type) {
+      return distinctItems(result.seResultWarnings.filter(x => x.type === type).map(x => {
+        const pb = x.pb;
+        const facts = swimFacts(pb);
+        const label = `${x.name} (born ${fmtDate(x.dob)}), ${pb.event} ${cl(pb.course)} on ${fmtDate(pb.date)}: Sheet ${pb.time}`;
+        if (type === 'seprotected') {
+          return warningItem(type, ownerOf(x), [...facts, x.confirmedBest],
+            label + `, SE-confirmed best ${x.confirmedBest.toFixed(2)} seconds kept.`);
+        }
+        return warningItem(type, ownerOf(x), [...facts, x.confirmedDates],
+          label + `, already confirmed by the SE report on ${x.confirmedDates.map(fmtDate).join(', ')}, so not re-added.`);
+      }));
+    }
     const warnLabel = w => `${w.name} ${w.event} ${cl(w.course)}: new swim ${w.time}${w.date ? ' on ' + fmtDate(w.date) : ''}${w.rec != null ? ' (record ' + w.rec + ')' : (w.row != null ? ' (Sheet row ' + w.row + ')' : '')}, previous best ${w.previousBest || 'unknown'}${w.previousBestDate ? ' on ' + fmtDate(w.previousBestDate) : ''}`;
     const staleLabel = x => `${x.name} ${x.pb.event} ${cl(x.pb.course)} ${x.pb.time} on ${fmtDate(x.pb.date)}` +
       (x.hint ? ` (the Sheet now has ${x.hint.kind === 'date' ? 'it on ' + fmtDate(x.hint.date) : x.hint.time + ' on that date'})` : ' (no longer in the Sheet)');
@@ -4637,22 +4678,33 @@ async function startSync() {
     if (noQT) notes.push({ id: 'qt', short: () => 'no QT data', title: () => '⚠️ No QT data loaded yet', items: [{ text: 'Use 📤 Load Data to upload county_qt.json and regional_qt.json to see qualifying comparisons.' }] });
     if (sanitiseNote) notes.push({ id: 'sanitise', short: () => 'values cleaned on import', title: () => '⚠️ Some values were cleaned on import', items: [{ text: sanitiseNote.replace(/^\s*⚠️\s*/, '').trim() }] });
     if (result.seConflicts) notes.push({ id: 'seconflict', ack: true, short: n => `${n} SE # changed`, title: n => `⚠️ SE # changed on ${n} swimmer${s1(n)}`, hint: 'The Google Sheet always wins; double-check the Sheet if a change looks wrong.',
-      items: byName('seconflict', result.seConflictNames, "SE # changed to the Google Sheet's value (it had a different SE # before)") });
-    if (result.sePbsProtected) notes.push({ id: 'seprotected', ack: true, short: n => `${n} SE-confirmed results differed`, title: n => `⚠️ SE-confirmed swimming result(s) differed from the Google Sheet on ${n} swimmer${s1(n)}`, hint: 'They were kept as the SE report recorded them, not overwritten. Double-check the Sheet if that looks wrong.',
-      items: byName('seprotected', result.sePbsProtectedNames, 'SE-confirmed swimming result(s) differed from the Google Sheet and were kept as the SE report recorded them') });
-    if (result.sePbsSuppressed) notes.push({ id: 'sesuppressed', ack: true, level: 'info', short: n => `${n} not re-added`, title: n => `ℹ️ Google Sheet swimming result(s) for ${n} swimmer${s1(n)} match a result already confirmed by the SE report under a different date, so they were not re-added`, hint: 'Update or delete those rows in the Sheet to stop this note appearing.',
-      items: byName('sesuppressed', result.sePbsSuppressedNames, 'Google Sheet swimming result(s) match a result already confirmed by the SE report under a different date, so they were not re-added') });
+      items: result.seNumberChanges.map(x => warningItem('seconflict', ownerOf(x), [x.before, x.after],
+        `${x.name} (born ${fmtDate(x.dob)}): SE # changed from ${x.before} to ${x.after}.`)) });
+    if (result.sePbsProtected) notes.push({ id: 'seprotected', ack: true, short: n => `${n} SE-confirmed results differed`, title: n => `⚠️ ${n} SE-confirmed swimming result${s1(n)} differed from the Google Sheet`, hint: 'They were kept as the SE report recorded them, not overwritten. Double-check the Sheet if that looks wrong.',
+      items: seResultItems('seprotected') });
+    if (result.sePbsSuppressed) notes.push({ id: 'sesuppressed', ack: true, level: 'info', short: n => `${n} not re-added`, title: n => `ℹ️ ${n} Google Sheet swimming result${s1(n)} not re-added (already SE-confirmed under a different date)`, hint: 'Update or delete those rows in the Sheet to stop this note appearing.',
+      items: seResultItems('sesuppressed') });
     if (result.sePbsOverridden) notes.push({ id: 'seoverridden', info: true, level: 'info', short: () => `${result.sePbsOverridden} replaced by the SE time`, title: () => `ℹ️ ${result.sePbsOverridden} Google Sheet swim(s) you earlier replaced with the SE time were not re-added`, items: [{ text: 'No action needed.' }] });
     if (skipInfo.total) notes.push({ id: 'skipped', total: skipInfo.total, short: n => `${n} skipped row${s1(n)}`, title: n => `⚠️ ${n} row${s1(n)} in the Results tab ${n === 1 ? 'was' : 'were'} skipped and may be real swims`, hint: 'Fix them in the Sheet and sync again.',
       table: skipInfo.rows.map(x => ({ where: skipWhere(x), who: x.name || '-', problem: skipProblem(x) })) });
     if (syncWarnings.length) notes.push({ id: 'fast', ack: true, short: n => `${n} unusually fast`, title: n => `⚠️ ${n} unusually fast swim${s1(n)}`, hint: "These Google Sheet swims are far faster than the swimmer's previous best - check for typos. They have still been synced.",
-      items: uniq(syncWarnings.map(w => ({ fp: `fast|${w.name}|${w.event}|${w.course}|${w.date}|${w.time}`, text: warnLabel(w) }))) });
+      items: distinctItems(syncWarnings.map(w => {
+        const owner = fastOwner(w);
+        return warningItem('fast', owner, [...swimFacts(w), w.previousBest ? syncTimeToSec(w.previousBest) : null, w.previousBestDate],
+          warnLabel(w) + (owner ? ` (born ${fmtDate(owner.dob)})` : ''));
+      })) });
     if (stalePbs.length) notes.push({ id: 'stale', ack: true, short: n => `${n} no longer in the Sheet`, title: n => `⚠️ ${n} swim${s1(n)} no longer in the Google Sheet`, hint: 'They were kept, not removed (edited or deleted in the Sheet). If the Sheet is right, delete them in ✏️ Edit Swimmer.',
-      items: uniq(stalePbs.map(x => ({ fp: `stale|${x.name}|${x.pb.event}|${x.pb.course}|${x.pb.date}|${x.pb.time}`, text: staleLabel(x) }))) });
+      items: distinctItems(stalePbs.map(x => warningItem('stale', ownerOf(x), [...swimFacts(x.pb), x.sheetFacts],
+        staleLabel(x) + ` (born ${fmtDate(x.dob)})`))) });
     if (dobChanges.length) notes.push({ id: 'dob', level: 'info', short: n => `${n} date of birth corrected`, title: n => `ℹ️ The date of birth differed from the Google Sheet's for ${n} swimmer${s1(n)}`, hint: "They were matched as the same swimmer, their PBs were kept, and the Sheet's date was used.",
       items: dobChanges.map(x => ({ text: `${x.name}: dashboard ${fmtDate(x.from)}, Sheet ${fmtDate(x.to)}` })) });
-    if (lookalikes.length) notes.push({ id: 'lookalike', ack: true, short: n => `${n} same name, different date of birth`, title: n => `⚠️ ${n} swimmer${s1(n)} on the dashboard ${n === 1 ? 'is' : 'are'} not in the Google Sheet but share a name with a Sheet swimmer who has a different date of birth`, hint: 'If it is the same child, correct the date of birth in the Sheet or in ✏️ Edit Swimmer so they can be matched; if they are different children, ignore this.',
-      items: uniq(lookalikes.map(x => ({ fp: `lookalike|${x.name}|${x.localDob}|${x.sheetDob}`, text: `${x.name} (dashboard ${fmtDate(x.localDob)}, Sheet ${fmtDate(x.sheetDob)})` }))) });
+    if (lookalikes.length) notes.push({ id: 'lookalike', ack: true, short: n => `${n} same name, different date of birth`, title: n => `⚠️ ${n} pair${s1(n)} who share a name but have different dates of birth`, hint: 'If it is the same child, correct the date of birth in the Sheet or in ✏️ Edit Swimmer so they can be matched; if they are different children, ignore this.',
+      items: distinctItems(lookalikes.map(x => {
+        const local = ownerOf({ name: x.name, dob: x.localDob });
+        const sheet = ownerOf({ name: x.name, dob: x.sheetDob });
+        return warningItem('lookalike', sheet && local, [sheet?.id, x.sheetDob],
+          `${x.name} (dashboard ${fmtDate(x.localDob)}, Sheet ${fmtDate(x.sheetDob)})`);
+      })) });
     const base = {
       stats: [{ n: sheetSwimmers.length, label: 'synced' }, { n: result.added, label: 'added' }, { n: result.updated, label: 'updated' },
         ...(result.matched ? [{ n: result.matched, label: 'unchanged' }] : []), ...(result.kept ? [{ n: result.kept, label: 'local kept' }] : []),
@@ -4796,9 +4848,9 @@ function mergeSwimmers(sheetSwimmers, mergeMode, opts) {
   const _localDupes = findKeyCollisions(SWIMMERS), _otherDupes = findKeyCollisions(sheetSwimmers);
   if (_localDupes.length || _otherDupes.length) {
     return { blocked: true, localDupes: _localDupes, sheetDupes: _otherDupes, added: 0, updated: 0, matched: 0, kept: 0, hidden: 0, removed: 0,
-             seConflicts: 0, seConflictNames: [], sePbsProtected: 0, sePbsProtectedNames: [], sePbsSuppressed: 0, sePbsSuppressedNames: [], sePbsOverridden: 0, stalePbs: [] };
+             seConflicts: 0, seConflictNames: [], seNumberChanges: [], seResultWarnings: [], sePbsProtected: 0, sePbsProtectedNames: [], sePbsSuppressed: 0, sePbsSuppressedNames: [], sePbsOverridden: 0, stalePbs: [] };
   }
-  const stats    = { added: 0, updated: 0, matched: 0, kept: 0, hidden: 0, removed: 0, seConflicts: 0, seConflictNames: [], sePbsProtected: 0, sePbsProtectedNames: [], sePbsSuppressed: 0, sePbsSuppressedNames: [], sePbsOverridden: 0, stalePbs: [], dobChanges: [], lookalikes: [] };
+  const stats    = { added: 0, updated: 0, matched: 0, kept: 0, hidden: 0, removed: 0, seConflicts: 0, seConflictNames: [], seNumberChanges: [], seResultWarnings: [], sePbsProtected: 0, sePbsProtectedNames: [], sePbsSuppressed: 0, sePbsSuppressedNames: [], sePbsOverridden: 0, stalePbs: [], dobChanges: [], lookalikes: [] };
   const localKey = swimmerSyncKey;
   const localMap = {};
   SWIMMERS.forEach(sw => { localMap[localKey(sw)] = sw; });
@@ -4838,6 +4890,7 @@ function mergeSwimmers(sheetSwimmers, mergeMode, opts) {
           if (existing.se && existing.se !== sheetSw.se) {
             stats.seConflicts++;
             stats.seConflictNames.push(sheetSw.name);
+            stats.seNumberChanges.push({ name: sheetSw.name, dob: sheetSw.dob, before: String(existing.se), after: String(sheetSw.se) });
             console.warn(`Coach Dashboard: SE # conflict for ${sheetSw.name} - had "${existing.se}", Google Sheet now says "${sheetSw.se}". Using the Google Sheet's value.`);
           }
           se = sheetSw.se;
@@ -4846,7 +4899,10 @@ function mergeSwimmers(sheetSwimmers, mergeMode, opts) {
         // yet doesn't mean the swimmer's SE # should be forgotten.
       }
       const pbMergeResult = mergePbs(existing.pbs || [], sheetSw.pbs || [], { fullHistory: !!opts.fullHistory && sourceIsAuthoritative });
-      (pbMergeResult.stale || []).forEach(x => { if (stats.stalePbs.length < 500) stats.stalePbs.push({ name: sheetSw.name, ...x }); });
+      (pbMergeResult.stale || []).forEach(x => { if (stats.stalePbs.length < 500) stats.stalePbs.push({ name: sheetSw.name, dob: sheetSw.dob, ...x }); });
+      for (const warning of pbMergeResult.seWarnings) {
+        stats.seResultWarnings.push({ name: sheetSw.name, dob: sheetSw.dob, ...warning });
+      }
       if (pbMergeResult.seProtected) { stats.sePbsProtected += pbMergeResult.seProtected; stats.sePbsProtectedNames.push(sheetSw.name); }
       if (pbMergeResult.seSuppressed) { stats.sePbsSuppressed += pbMergeResult.seSuppressed; stats.sePbsSuppressedNames.push(sheetSw.name); }
       if (pbMergeResult.seOverridden) stats.sePbsOverridden += pbMergeResult.seOverridden;
@@ -4906,8 +4962,10 @@ function mergeSwimmers(sheetSwimmers, mergeMode, opts) {
     sheetSwimmers.forEach(sw => { const k = normaliseNameKey(sw.name); if (!sheetByName.has(k)) sheetByName.set(k, []); sheetByName.get(k).push(sw); });
     SWIMMERS.forEach(l => {
       if (pairedLocals.has(l) || sheetMap[localKey(l)] || stats.lookalikes.length >= 50) return;
-      const other = (sheetByName.get(normaliseNameKey(l.name)) || []).find(sw => sw.dob !== l.dob);
-      if (other) stats.lookalikes.push({ name: l.name, localDob: l.dob, sheetDob: other.dob });
+      for (const other of sheetByName.get(normaliseNameKey(l.name)) || []) {
+        if (stats.lookalikes.length >= 50) break;
+        if (other.dob !== l.dob) stats.lookalikes.push({ name: l.name, localDob: l.dob, sheetDob: other.dob });
+      }
     });
   }
   merged.sort((a, b) => a.name.localeCompare(b.name));
@@ -4978,11 +5036,14 @@ function mergePbs(localPbs, sheetPbs, opts) {
     else if (!pb.date && syncTimeToSec(pb.time) < syncTimeToSec(ex.time)) pbMap[k] = { ...pb };
   });
   let seProtected = 0, seSuppressed = 0, seOverridden = 0;
-  const seByDay = {}, seTimeKeys = new Set(), seReplacedKeys = new Set();
+  const seByDay = {}, seDatesByTime = new Map(), seReplacedKeys = new Set();
+  const seWarnings = [];
   localPbs.forEach(pb => {
     if (getPbSource(pb) !== 'se' || !pb.date) return;
     (seByDay[dayKey(pb)] = seByDay[dayKey(pb)] || []).push(syncTimeToSec(pb.time));
-    seTimeKeys.add(`${pb.event}|${pb.course}|${secKey(pb)}`);
+    const timeKey = `${pb.event}|${pb.course}|${secKey(pb)}`;
+    if (!seDatesByTime.has(timeKey)) seDatesByTime.set(timeKey, new Set());
+    seDatesByTime.get(timeKey).add(pb.date);
   });
   // v2.12.8: a Sheet swim whose exact event+course+date+time the coach previously replaced with the SE
   // time ("Use SE report") is remembered on the SE entry (`replaced`) and not re-added by a sync.
@@ -5008,11 +5069,21 @@ function mergePbs(localPbs, sheetPbs, opts) {
     if (pbMap[key]) return; // the same swim is already on file: the existing entry wins (source stays sticky)
     if (seReplacedKeys.has(key)) { seOverridden++; return; }
     // Same time as an SE-confirmed swim under a different date: the same swim (v2.11 rule 2).
-    if (seTimeKeys.has(`${pb.event}|${pb.course}|${secKey(pb)}`)) { seSuppressed++; return; }
+    const confirmedDates = seDatesByTime.get(`${pb.event}|${pb.course}|${secKey(pb)}`);
+    if (confirmedDates) {
+      seSuppressed++;
+      seWarnings.push({ type: 'sesuppressed', pb, confirmedDates: [...confirmedDates].sort() });
+      return;
+    }
     // On a date where SE has already confirmed a time: a SLOWER swim is plausibly the heat (added
     // below); one FASTER than the official best cannot be right, so it is protected and counted.
     const seDay = seByDay[dayKey(pb)];
-    if (seDay && syncTimeToSec(pb.time) < Math.min(...seDay)) { seProtected++; return; }
+    const confirmedBest = seDay && Math.min(...seDay);
+    if (seDay && syncTimeToSec(pb.time) < confirmedBest) {
+      seProtected++;
+      seWarnings.push({ type: 'seprotected', pb, confirmedBest });
+      return;
+    }
     pbMap[key] = { ...pb };
   });
   // v2.12 (UAT 4.0.1): with full-history payloads the Sheet lists every swim, so a Sheet-sourced swim
@@ -5022,7 +5093,19 @@ function mergePbs(localPbs, sheetPbs, opts) {
   // considered, never manual or SE ones, and only when the caller says the payload is full history.
   const stale = [];
   if (opts && opts.fullHistory) {
-    const sheetKeys = new Set(sheetPbs.filter(pb => pb.date).map(pbKey));
+    const sheetKeys = new Set();
+    const sheetByDay = new Map(), sheetByTime = new Map();
+    const eventTime = pb => `${pb.event}|${pb.course}|${secKey(pb)}`;
+    for (const sp of sheetPbs) {
+      if (!sp.date) continue;
+      const key = pbKey(sp);
+      sheetKeys.add(key);
+      const day = dayKey(sp), time = eventTime(sp);
+      if (!sheetByDay.has(day)) sheetByDay.set(day, []);
+      if (!sheetByTime.has(time)) sheetByTime.set(time, []);
+      sheetByDay.get(day).push(key);
+      sheetByTime.get(time).push(key);
+    }
     const localKeys = new Set(localPbs.filter(pb => pb.date).map(pbKey));
     const newSheet  = sheetPbs.filter(pb => pb.date && !localKeys.has(pbKey(pb)));
     localPbs.forEach(pb => {
@@ -5032,10 +5115,13 @@ function mergePbs(localPbs, sheetPbs, opts) {
       const retimed = moved ? null : near.find(sp => sp.date === pb.date && secKey(sp) !== secKey(pb));
       const hint = moved ? { kind: 'date', date: moved.date, time: moved.time }
                  : retimed ? { kind: 'time', date: retimed.date, time: retimed.time } : null;
-      stale.push({ pb: { ...pb }, hint });
+      // A suggested Sheet row stops being new after sync. Its facts must remain
+      // stable for acknowledgement until the Sheet itself changes.
+      const related = [...(sheetByDay.get(dayKey(pb)) || []), ...(sheetByTime.get(eventTime(pb)) || [])];
+      stale.push({ pb: { ...pb }, hint, sheetFacts: [...new Set(related)].sort() });
     });
   }
-  return { pbs: Object.values(pbMap), seProtected, seSuppressed, seOverridden, stale };
+  return { pbs: Object.values(pbMap), seProtected, seSuppressed, seOverridden, stale, seWarnings };
 }
 
 // ============================================================

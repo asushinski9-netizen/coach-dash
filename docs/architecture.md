@@ -206,4 +206,6 @@ Review rows use `.se-row-name` / `.se-row-buttons` (+ `.fbtn` nowrap) and `.se-n
 
 After a successful save, startSync builds a display model from merge outcomes and sanitised Sheet diagnostics. renderSyncResult creates the summary, expandable sections and skipped-row table with DOM nodes and textContent. Review and informational counts use the displayed note types. A build mismatch opens by default. Skipped-row counts include rows for which details could not be shown.
 
-Eligible notes carry fingerprints. Acknowledging an item changes browser-local display state. Undo redraws the active result. The three SE summary types use names from the merge report and may group repeated warnings for the same name. Swimmer identity matching itself still uses the existing safeguarded merge path. See the [data schema](data-schema.md) for persistence and reset rules.
+The merge returns additive diagnostics for the membership transition and each protected or suppressed Sheet swim. It uses the official time or dates that triggered the existing comparison. After ID repair, the sync UI resolves each diagnostic against the merged roster. This keeps acknowledgement separate from identity matching, SE protection, result selection and persistence.
+
+The displayed count is the number of distinct warnings. Each eligible row and its undo action refer to one swimmer and one set of warning facts. An ambiguous row stays visible through individual and bulk acknowledgement. See the [six fingerprint definitions and legacy-key handling](data-schema.md#6-localstorage-key-map).

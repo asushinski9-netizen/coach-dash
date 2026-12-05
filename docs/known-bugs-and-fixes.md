@@ -26,7 +26,7 @@ The numbers below are the project’s original local issue IDs. Use this registe
 
 | IDs | Outcome |
 |---|---|
-| 14, 23 | v2.14.3 candidate adds structured sync sections and per-browser acknowledgement with undo. The three SE summary note types identify a swimmer by reported name, so a later warning of the same type and name can remain hidden. |
+| 14, 23 | v2.14.3 candidate adds structured sync sections and per-browser acknowledgement with undo. Each acknowledgement binds a specific warning to a dashboard swimmer. Ambiguous fast-swim warnings remain visible. |
 | 6, 7 | Swim England import and the Overview fixture correction shipped. |
 | 9, 32 | The Roster exposes profiles and results. Its composition charts, phone chips and dropdowns use the same selection. |
 | 10, 11, 12, 21 | Shared identity matching, every dated Sheet result, corrected match wording and orphan reporting. |

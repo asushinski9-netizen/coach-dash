@@ -33,17 +33,19 @@ const sec = id => st().querySelector(`details[data-note="${id}"]`);
 
 setTimeout(async () => {
   // ═══ a mixed result like the coach's screenshot: 3 fast + 2 no longer in Sheet (both ⚠️), 1 not re-added (ℹ️) ═══
+  const fastWarnings = [W(), W({ time: '24.50', date: '2026-07-08' }), W({ time: '24.00', date: '2026-07-09' })];
+  const fastRows = fastWarnings.map(warning => T(warning.event, warning.time, warning.date));
   const localMix = [{ id: 's1', name: 'Bob Baker', dob: '2013-10-18', gender: 'Boys', source: 'sheet', pbs: [
-    T('50 Free', '30.00', '2026-01-01', 'se'), T('100 Back', '1:23.90', '2026-07-04', 'gala'), T('200 Back', '2:50.00', '2026-07-04', 'gala')] }];
-  const mix = () => ({ version: '2.4', build: BUILD, swimmers: bobSheet([T('50 Free', '30.00', '2026-02-02')]),
-    warnings: [W(), W({ time: '24.50', date: '2026-07-08' }), W({ time: '24.00', date: '2026-07-09' })] });
+    T('50 Free', '30.00', '2026-01-01', 'se'), T('100 Back', '1:23.90', '2026-07-04', 'gala'), T('200 Back', '2:50.00', '2026-07-04', 'gala'), ...fastRows] }];
+  const mix = () => ({ version: '2.4', build: BUILD, swimmers: bobSheet([T('50 Free', '30.00', '2026-02-02'), ...fastRows]),
+    warnings: fastWarnings });
   w.localStorage.removeItem('coach_ACK_NOTES');
   await sync(mix(), localMix);
   check('M0 fixture: the three section types are present (fast, stale, sesuppressed)', !!sec('fast') && !!sec('stale') && !!sec('sesuppressed'));
   const stats = st().querySelectorAll('.sync-summary .sync-stats .sync-stat');
   check('L1 the counts are a row of separate stat chips (synced, added, updated ...), not one sentence', stats.length >= 3 && [...stats].some(c => /1 synced/.test(c.textContent)) && [...stats].some(c => /added/.test(c.textContent)) && [...stats].some(c => /updated/.test(c.textContent)));
   check('L2 a chip for kept / hidden / removed appears only when it is non-zero', ![...stats].some(c => /removed|hidden/.test(c.textContent)));
-  check('L3 the results line is its own element', /Swimming results in the dashboard: 3 → 3 \(no change\)/.test((st().querySelector('.sync-summary .sync-results') || {}).textContent || ''));
+  check('L3 the results line is its own element', /Swimming results in the dashboard: 6 → 6 \(no change\)/.test((st().querySelector('.sync-summary .sync-results') || {}).textContent || ''));
   check('L4 the script line is its own, smaller element (build + history check)', /Apps Script/.test((st().querySelector('.sync-summary .sync-script') || {}).textContent || '') && /history check on/.test(st().querySelector('.sync-summary .sync-script').textContent));
   check('L5 "To review" counts ITEMS in the ⚠️ sections only, names each, and gives the total (3 + 2 = 5)', /^To review: 3 unusually fast · 2 no longer in the Sheet \(5 in total\)$/.test(line('review') || ''));
   check('L6 the ℹ️ section is counted separately under "For information", not in "To review"', /^For information: 1 not re-added$/.test(line('info') || ''));

@@ -73,7 +73,7 @@ python -m pip install -r tests/requirements.txt
 npm test
 ```
 
-The runner executes 23 suites, prints assertion counts per suite and exits unsuccessfully for a failed assertion, a timeout, a crash or an empty suite. The import tests generate short- and long-course workbooks from synthetic rows in a temporary directory. The POSIX entry point `./run_all_tests.sh` runs the same suite.
+The runner executes 24 suites, prints assertion counts per suite and exits unsuccessfully for a failed assertion, a timeout, a crash or an empty suite. The import tests generate short- and long-course workbooks from synthetic rows in a temporary directory. The POSIX entry point `./run_all_tests.sh` runs the same suite.
 
 To run a single suite, for example, use `node tests/automated/test_se_import_core.js`. Optional overrides include `PYTHON` for the interpreter, `INDEX_FILE` for the dashboard, `GS_FILE` for the v2.2.4 Apps Script, `FIXTURE_DIR` for a custom fixture directory including both QT files, and `SE_SAMPLE_DIR` for prebuilt sample workbooks.
 

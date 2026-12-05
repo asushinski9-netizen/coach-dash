@@ -30,7 +30,10 @@ const sec = id => st().querySelector(`details[data-note="${id}"]`);
 const items = id => [...(sec(id) ? sec(id).querySelectorAll('li[data-fp]') : [])];
 const closeVisible = () => doc.getElementById('syncCloseBtn').style.display === '';
 const click = el => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-const full = (extra) => ({ version: '2.4', build: BUILD, swimmers: bob([T('50 Free', '36.00', '2026-03-14'), T('50 Free', '25.00', '2026-07-01')]), ...(extra || {}) });
+const full = (extra = {}) => {
+  const swims = (extra.warnings || []).map(x => T(x.event, x.time, x.date));
+  return { version: '2.4', build: BUILD, swimmers: bob(swims), ...extra };
+};
 
 setTimeout(async () => {
   // ═══ structure ═══
@@ -69,7 +72,7 @@ setTimeout(async () => {
 
   // ═══ hostile text ═══
   w.__x = false;
-  await sync({ version: '2.4', build: BUILD, swimmers: bob([T('50 Free', '36.00', '2026-03-14')]),
+  await sync({ version: '2.4', build: BUILD, swimmers: [{ ...bob([T('50 Free', '25.00', '2026-07-01')])[0], name: '<img src=x onerror="window.__x=true">' }],
     warnings: [warn({ name: '<img src=x onerror="window.__x=true">' })],
     stats: { skippedRows: [{ row: 5, rec: 1, reason: 'time', name: '<img src=x onerror="window.__x=true">', detail: '<b>x</b>' }], skippedTotal: 1 } });
   check('H1 hostile names and details create no elements (no img / script / b) and execute nothing, yet are visible as text', w.__x === false && st().querySelectorAll('img, script, b').length === 0 && /<img src=x/.test(st().textContent));
@@ -125,7 +128,7 @@ setTimeout(async () => {
   check('O3 once acknowledged it stays quiet on the next sync (and the dialog is not held open)', !sec('stale') && !closeVisible());
   const seLocal = [{ id: 's1', name: 'Bob Baker', dob: '2013-10-18', gender: 'Boys', source: 'sheet', pbs: [T('50 Free', '30.00', '2026-01-01', 'se')] }];
   await sync({ version: '2.4', build: BUILD, swimmers: bob([T('50 Free', '30.00', '2026-02-02'), T('50 Free', '25.00', '2026-01-01')]) }, seLocal);
-  check('O4 SE-confirmed notes are sections too ("not re-added" and "differed"), acknowledgeable per swimmer', !!sec('sesuppressed') && !!sec('seprotected') && items('sesuppressed')[0].querySelector('button') && items('seprotected')[0].querySelector('button'));
+  check('O4 SE-confirmed notes are sections too ("not re-added" and "differed"), acknowledgeable per result', !!sec('sesuppressed') && !!sec('seprotected') && items('sesuppressed')[0].querySelector('button') && items('seprotected')[0].querySelector('button'));
   const dobLocal = [{ id: 'sh_baker__bob', name: 'Bob Baker', dob: '2013-10-19', gender: 'Boys', source: 'sheet', pbs: [] }];
   await sync({ version: '2.4', build: BUILD, swimmers: [{ id: 'sh_baker__bob', name: 'Bob Baker', dob: '2013-10-18', gender: 'Boys', source: 'sheet', pbs: [] }] }, dobLocal);
   check('O5 a corrected date of birth is its own section naming both dates and stating the Sheet wins', !!sec('dob') && /19 Oct 2013/.test(sec('dob').textContent) && /18 Oct 2013/.test(sec('dob').textContent) && /Sheet's date was used/.test(sec('dob').textContent));

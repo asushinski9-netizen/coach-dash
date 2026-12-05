@@ -14,4 +14,18 @@ Use an isolated browser profile and synthetic or disposable data. For a live-syn
 | 8 | Preview a synthetic SE workbook with a conflict. Cancel, reopen and inspect explicit choices before applying. Cancel a Remove-mode Sheets sync that would delete swimmers. | Preview shows the affected swimmers/results. Cancel preserves them. SE protection, import reconciliation and Remove confirmation still operate. |
 | 9 | Reopen the dashboard with saved data, compare County and Regional thresholds, and check Roster filters and charts. | Data reloads. The existing JSON paths work. Phone buttons remain usable and charts/filters agree. |
 
+## Warning identity acceptance
+
+Use disposable records, including two swimmers who share a name and have different dates of birth. Perform repeated syncs in Keep mode. Where a test asks you to recreate a previous membership value, edit the disposable swimmer directly. A backup restore or roster replacement intentionally clears the acknowledgement under test.
+
+| Scenario | Action and expected result |
+|---|---|
+| Membership change | Acknowledge one old-to-new SE number transition. Recreate that same transition and sync. It stays hidden. Change either number or repeat the transition on the namesake. A separate warning appears. |
+| SE discrepancy | Give one swimmer two faster Sheet times on the same date as an SE-confirmed result. Acknowledge just one. Sync again, then change the acknowledged Sheet time. The other discrepancy stays visible, the changed one returns and the official result is retained. |
+| Suppressed Sheet swim | Match an SE time on another Sheet date. Acknowledge it and repeat. Change the Sheet date or the matching SE date. The changed warning appears and the redundant swim is still suppressed. |
+| Fast swim | Acknowledge one fast swim, renumber the Sheet row and sync. It stays hidden. Change the prior best or its date. The warning returns. If the same name and swim identify two Sheet swimmers, the warning stays visible without a button, including after a bulk acknowledgement. |
+| Missing swim | Acknowledge a missing dated swim. Repeat the sync, then add a Sheet swim of the same event/course with a changed time on that date. The changed evidence appears. An identical missing swim for the namesake remains independently reviewable. |
+| Lookalike pair | Acknowledge one local/Sheet pair. A further namesake with a different DOB produces its own warning. Undo the original acknowledgement and verify both pairs are visible. |
+| Operational and legacy warnings | Build mismatch, skipped rows, missing QTs and cleaned import values have no acknowledgement controls. On a browser with earlier candidate acknowledgements, an old entry can be removed and the recurring warning can be reviewed under its specific details. |
+
 Historical notes report v2.14.1 feedback and v2.14.2 sign-off. These steps cover the final wording, release title and owner-approved acknowledgement lifecycle. Record outstanding acceptance checks on the PR.
