@@ -1,4 +1,4 @@
-# Coach Dashboard — Data Schemas (v2.12)
+# Coach Dashboard — Data Schemas
 
 **v2.12 changes no persisted field either**, but changes what the data means: `pbs` now holds **every dated swim** (heats, finals, non-PBs), so the name is a misnomer (rename planned, known-bugs #19); **swimmer `id`s are guaranteed unique**; the Apps Script payload is now `version "2.4"` (Section 5, new Section 13 for the Results tab). Earlier text:
 
@@ -97,6 +97,8 @@ Unchanged: `{meta:{title,dateFrom,dateTo}, times:[{gender,course,event,age,quali
 ## 6. localStorage Key Map
 No new key in v2.11. `coach_SWIMMERS`, `coach_COUNTY_QT_FULL`, `coach_REGIONAL_QT_FULL` (+ legacy keys), `coach_theme`, `coach_SYNC_URL`, `coach_SYNC_TOKEN`, `coach_SHEETS_LAST_SYNC`, `coach_COUNTY_QT_LAST_SYNC`, `coach_REGIONAL_QT_LAST_SYNC`, `coach_HOT_CUTOFF_DAYS`, `coach_BUBBLE_MARGIN` — unchanged. A cancelled "Remove" sync writes nothing (and does not update `coach_SHEETS_LAST_SYNC`). The import wizard's state is in memory only.
 
+The v2.14 sync UI stores a maximum of 500 acknowledgements under `coach_ACK_NOTES`. Each fingerprint maps to `{ type, label, at }`. Labels are capped at 300 characters. Fast and orphaned swim keys include name, event, course, date and time. Lookalike keys include both dates of birth. SE summary keys contain note type and the reported name. The local key is optional and excluded from backup-1. Successful restores containing swimmers, swimmer upload Replace, Clear swimmers and Clear All reset it. Merge and QT-only operations preserve it.
+
 ## 7. Course Code Convention / 8. Time Format Convention
 Unchanged. `S`/`L`; times `mm:ss.hh` or `ss.hh`; SE's trailing course letter is parsed then removed.
 
@@ -106,7 +108,7 @@ Unchanged since v2.8: `{ version:"coach-dashboard-backup-1", generated, swimmers
 ---
 
 ## 10. IMPLEMENTED in v2.12 — Apps Script full dated history
-Delivered as `apps_script_v2.2.4.gs` (Section 5). Decisions: a heat and a final on one day are two swims (identity includes the time); the record number orders and labels but is not saved; undated rows keep the fastest only; DQ rows (yellow) stay excluded; typos are surfaced (`warnings`) rather than hidden. Still open: renaming `pbs` (known-bugs #19), a way to acknowledge a handled warning (#14), and a merge tool for already-duplicated swimmers (#25 note).
+Delivered as `apps_script_v2.2.4.gs` (Section 5). Decisions: a heat and a final on one day are two swims (identity includes the time); the record number orders and labels but is not saved; undated rows keep the fastest only; DQ rows (yellow) stay excluded; typos are surfaced (`warnings`) rather than hidden. Still open: renaming `pbs` (known-bugs #19), and a merge tool for already-duplicated swimmers (#25 note).
 
 ## 11. SE report file format (input; not persisted)
 

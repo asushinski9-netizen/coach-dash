@@ -118,12 +118,12 @@ setTimeout(async () => {
   window.__x = false;
   setRoster([local('sh_e', '<img src=x onerror="window.__x=true">', '2011-07-06')]);
   st = await runSync([sheetSw('sh_e', '<img src=x onerror="window.__x=true">', '2011-06-07')]);
-  check('E5 hostile names are shown as inert text', st.children.length === 0 && window.__x === false);
+  check('E5 hostile names are shown as inert text', st.querySelectorAll('img, script, b, iframe').length === 0 && window.__x === false);
   const many = [], sheetMany = [];
   for (let i = 0; i < 9; i++) { many.push(local('sh_m' + i, 'Swimmer Number' + i, '2011-07-06')); sheetMany.push(sheetSw('sh_m' + i, 'Swimmer Number' + i, '2011-06-07')); }
   setRoster(many);
   st = await runSync(sheetMany);
-  check('E6 many DOB changes: first three listed, the rest summarised, message stays short', /9 swimmers/.test(st.textContent) && /and 6 more/.test(st.textContent) && st.textContent.length < 1500 && roster().length === 9);
+  check('E6 many DOB changes: all 9 listed in their own collapsed section, the summary line stays short', /for 9 swimmers/.test(st.textContent) && st.querySelectorAll('details[data-note="dob"] li').length === 9 && st.querySelector('.sync-summary').textContent.length < 400 && roster().length === 9);
 
   console.log('\n' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
   process.exit(failures ? 1 : 0);

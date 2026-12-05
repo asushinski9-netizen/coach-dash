@@ -22,7 +22,10 @@ const suites = [
   'probes/probe_v2137.js',
   'probes/probe_v2138.js',
   'automated/test_se_field.js',
-  'probes/probe_se_field.js'
+  'probes/probe_se_field.js',
+  'probes/probe_v2141.js',
+  'probes/probe_v2142.js',
+  'probes/probe_backup_restore.js'
 ];
 
 let passed = 0;

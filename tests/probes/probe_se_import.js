@@ -607,7 +607,7 @@ setTimeout(async () => {
 
   // Messages: both entry points mention it, and the sync one holds the dialog open.
   check('the Google Sheets sync message includes the suppression note and keeps the dialog open for it',
-    /seSuppressedNote/.test(html) && /hasNotableWarning = !!\([^)]*seSuppressedNote/.test(html));
+    /id: 'sesuppressed', ack: true/.test(html) && /hasNotableWarning = visibleNotes\.some\(n => !n\.info\)/.test(html));
   window.eval(`SWIMMERS = ${JSON.stringify(artyRoster)};`);
   artyMatch = await loadNic(); window.seSetAllDupChoices(0, 'replace'); window.seApplyImport(); window.hideSeImportModal();
   window.applySwimmersUpload(sheetPayloadFor(), 'merge', '');

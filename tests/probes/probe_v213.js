@@ -257,7 +257,7 @@ setTimeout(async () => {
     check('v2.13.3 skipped-swimmer reason: "Swimmer no longer in the dashboard."', /Swimmer no longer in the dashboard\./.test(html) && !/Swimmer no longer on file/.test(html));
   }
 
-  check('build marker: the page title says v2.13.x', /<title>[^<]*v2\.13\.\d+/.test(html));
+  check('the page title identifies the v2.14.3 candidate', /<title>[^<]*v2\.14\.3<\/title>/.test(html));
 
   console.log('\n' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
   process.exit(failures ? 1 : 0);
