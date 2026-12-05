@@ -15,7 +15,7 @@ A self-contained, browser-based coaching dashboard for swimming clubs.
 
 ## Current release
 
-- **Dashboard:** v2.13.8
+- **Dashboard:** v2.14.3 (release candidate on the recovery branch)
 - **Google Apps Script:** v2.2.4, build 2.2.4-b5
 
 [Launch Coach Dashboard](https://asushinski9-netizen.github.io/coach-dash/)
@@ -37,6 +37,8 @@ Load additional documentation only when relevant to the task.
 | [Data schema](docs/data-schema.md) | Data structures and integration contracts |
 | [Project brief](docs/project-brief.md) | Project goals and scope |
 | [Issue register](docs/known-bugs-and-fixes.md) | Active issues, decisions and resolved local issue IDs |
+| [Browser release maintenance](docs/browser-release-maintenance.md) | Branches, checks, review, deployment and rollback in the GitHub UI |
+| [v2.14 recovery record](docs/v2.14-recovery.md) | Artefact inventory, integration decisions and verification |
 | [Changelog](CHANGELOG.md) | Release summaries and links to detailed historical records |
 | [Swimmer matching scenarios](docs/se-matching-scenarios.md) | Identity and matching rules |
 | [SE import and history](docs/se-pb-import-and-history-plan.md) | Swim England import and results history |
@@ -71,7 +73,7 @@ python -m pip install -r tests/requirements.txt
 npm test
 ```
 
-The runner executes 20 suites, prints assertion counts per suite and exits unsuccessfully for a failed assertion, a timeout, a crash or an empty suite. The import tests generate short- and long-course workbooks from synthetic rows in a temporary directory. The POSIX entry point `./run_all_tests.sh` runs the same suite.
+The runner executes 23 suites, prints assertion counts per suite and exits unsuccessfully for a failed assertion, a timeout, a crash or an empty suite. The import tests generate short- and long-course workbooks from synthetic rows in a temporary directory. The POSIX entry point `./run_all_tests.sh` runs the same suite.
 
 To run a single suite, for example, use `node tests/automated/test_se_import_core.js`. Optional overrides include `PYTHON` for the interpreter, `INDEX_FILE` for the dashboard, `GS_FILE` for the v2.2.4 Apps Script, `FIXTURE_DIR` for a custom fixture directory including both QT files, and `SE_SAMPLE_DIR` for prebuilt sample workbooks.
 
