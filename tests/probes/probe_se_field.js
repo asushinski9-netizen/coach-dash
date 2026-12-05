@@ -70,16 +70,6 @@ check('none of the round-2 date-input rules leaked outside the mobile block (des
   !/input\[type="date"\]\.form-input/.test(restOfCss));
 
 // ── v2.9 UAT fix: sync modal auto-close is disabled whenever there's a real warning ──────
-// Source-text check rather than a full runtime one: exercising this properly would mean
-// mocking startSync()'s fetch() end-to-end for marginal extra confidence over confirming the
-// gating logic itself is actually wired up as intended, which is a disproportionate amount of
-// scaffolding for what's a straightforward conditional. The three inputs (qtNote/sanitiseNote/
-// seConflictNote) and the mergeSwimmers()/sanitiseSwimmersData() functions that feed them are
-// already covered by the SE#/merge checks below.
-const warningInputs = /const hasNotableWarning = !!\(([^)]+)\)/.exec(html);
-check('QT, sanitisation and SE conflicts each keep the sync warning visible',
-  !!warningInputs && ['qtNote', 'sanitiseNote', 'seConflictNote'].every(
-    note => warningInputs[1].split('||').map(input => input.trim()).includes(note)));
 check('the 3-second auto-close timer is only armed when hasNotableWarning is false',
   /if \(hasNotableWarning\) \{[\s\S]{0,200}\} else \{[\s\S]{0,100}let remaining = 3;/.test(html));
 
@@ -101,7 +91,7 @@ const dom = new JSDOM(html, {
 });
 const { window } = dom;
 
-setTimeout(() => {
+setTimeout(async () => {
   const doc = window.document;
 
   // ── 1. Add/Edit Swimmer modal has the new field, as its own third row ──────
@@ -258,6 +248,24 @@ setTimeout(() => {
     /Merged - \$\{result\.added\}[\s\S]{0,250}not in this file \(left as-is\)/.test(html));
   check('SE # field help text says "Google Sheet", not bare "Sheet"',
     /from the club's Google Sheet/.test(html));
+
+  window.localStorage.setItem('coach_SYNC_URL', 'https://example.test/exec');
+  doc.getElementById('syncTokenInput').value = 'fixture';
+  const build = window.eval('EXPECTED_SCRIPT_BUILD');
+  const roster = JSON.parse(swimmers);
+  for (const kind of ['qt', 'sanitise', 'seconflict']) {
+    window.eval('SWIMMERS=' + swimmers);
+    window.eval(kind === 'qt' ? 'COUNTY_QT=[]; REGIONAL_QT=[]' : 'COUNTY_QT=[{}]');
+    const incoming = structuredClone(roster);
+    if (kind === 'sanitise') incoming.push({ name: 'Invalid fixture' });
+    if (kind === 'seconflict') incoming[0].se = '7654321';
+    window.fetch = async () => ({ ok: true, json: async () => ({ build, version: '2.4', swimmers: incoming }) });
+    await window.startSync();
+    check(kind + ' warning alone remains visible and holds the sync dialog open',
+      doc.querySelectorAll('#syncStatus details[data-note]').length === 1 &&
+      !!doc.querySelector('#syncStatus details[data-note="' + kind + '"]') &&
+      doc.getElementById('syncCloseBtn').style.display === '');
+  }
 
   console.log('\n' + (failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`));
   process.exit(failures === 0 ? 0 : 1);

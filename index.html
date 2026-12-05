@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Broomfield Park SC - Coach Dashboard v2.13.8</title>
+<title>Broomfield Park SC - Coach Dashboard v2.14.3</title>
 <style>
 /* ── CSS Variables — matches swim-dash colour scheme ──────── */
 :root {
@@ -520,6 +520,27 @@ body.dark .ov-person-card.expanded { background: rgba(59,130,246,0.1); }
   transition: transform 0.18s, color 0.18s;
 }
 .fab-child:hover { transform: scale(1.1); color: var(--accent); }
+
+/* Sync result (v2.14, #23): a short summary plus one collapsible section per note type */
+.sync-summary { margin-bottom: 8px; }
+.sync-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.sync-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; color: var(--text); font-size: 0.74rem; }
+.sync-stat-n { font-size: 1rem; font-weight: 700; }
+.sync-results { font-weight: 600; color: var(--text); }
+.sync-script { font-size: 0.7rem; color: var(--text3); margin: 2px 0 8px; }
+.sync-line { margin-top: 4px; color: var(--text2); }
+.sync-line strong { color: var(--text); }
+.sync-note { border: 1px solid var(--border); border-radius: 8px; margin-top: 6px; background: var(--surface); color: var(--text2); }
+.sync-note > summary { cursor: pointer; padding: 7px 10px; font-weight: 600; color: var(--text); }
+.sync-note-info > summary { font-weight: 500; color: var(--text2); }
+.sync-note-body { padding: 2px 10px 8px; }
+.sync-note ul { margin: 4px 0 4px 16px; }
+.sync-note li { margin: 4px 0; overflow-wrap: anywhere; }
+.sync-ack-btn, .sync-ack-all, .sync-unack-btn { margin-left: 8px; font-size: 0.7rem; padding: 2px 8px; white-space: nowrap; }
+.sync-note-hint { font-size: 0.72rem; color: var(--text3); margin-top: 4px; }
+.sync-table-wrap { overflow-x: auto; }
+.sync-note table { border-collapse: collapse; font-size: 0.74rem; width: 100%; }
+.sync-note th, .sync-note td { text-align: left; padding: 3px 6px; border-top: 1px solid var(--border); vertical-align: top; }
 
 /* Roster tab (v2.13.7): reuses the County swimmer-card styles; only the profile strip is new */
 .rs-profile { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
@@ -1494,6 +1515,7 @@ body.dark .ov-person-card.expanded { background: rgba(59,130,246,0.1); }
     <div class="note" style="margin-top:12px">
       Last synced: <span id="syncLastTime">Never</span>
     </div>
+    <details id="syncAckList" class="sync-note" style="display:none;margin-top:12px"></details>
   </div>
 </div>
 
@@ -3501,6 +3523,7 @@ function clearData(kind) {
     SWIMMERS = [];
     localStorage.removeItem('coach_SWIMMERS');
     localStorage.removeItem('coach_SHEETS_LAST_SYNC');
+    localStorage.removeItem('coach_ACK_NOTES'); // acknowledgements belong to the swimmers they were about
   }
   if (kind === 'county' || kind === 'all') {
     COUNTY_QT = []; COUNTY_QT_META = { title: '', dateFrom: '', dateTo: '' };
@@ -3519,6 +3542,7 @@ function clearData(kind) {
   updateMetaDisplay('county');
   updateMetaDisplay('regional');
   renderCounty(); renderRegional(); renderOverview();
+  _syncModel = null; renderAckList();
   setDataStatus('success', `✅ Cleared ${labels[kind]}.`);
 }
 
@@ -4200,6 +4224,7 @@ function syncTimeToSec(t) {
 }
 
 let _syncCloseTimer = null;
+let _syncModel = null; // what the sync result currently shows: { base, notes }, so acknowledging can redraw it
 
 function showSyncModal() {
   clearDataStatus(); setDataError(null); // the Manage Data modal stays open underneath: drop its old message (e.g. "Cleared all swimmers")
@@ -4220,6 +4245,8 @@ function showSyncModal() {
   if (_syncCloseTimer) { clearInterval(_syncCloseTimer); _syncCloseTimer = null; }
   const lastSyncEl = document.getElementById('syncLastTime');
   if (lastSyncEl) lastSyncEl.textContent = fmtDateTime(localStorage.getItem('coach_SHEETS_LAST_SYNC'));
+  _syncModel = null;
+  renderAckList();
   document.getElementById('syncModal').classList.add('open');
   openModalA11y('syncModal');
 }
@@ -4333,6 +4360,148 @@ function sanitiseSyncWarnings(raw) {
   return out;
 }
 
+// ── v2.14 (#23 + #14): structured sync result and acknowledgeable notes ─────────────────────────────────────────────
+// A handled item (e.g. an unusually fast swim the coach has checked) is remembered per BROWSER under coach_ACK_NOTES as
+// { fingerprint: { type, label, at } } and stops appearing. The fingerprint is the item's identifying facts (never a Sheet
+// record number), so a CHANGED item is a new fingerprint and shows again. Notes that mean something is broken (script build
+// mismatch, skipped Results rows, no QT data...) are never acknowledgeable. Deliberately not part of the backup bundle.
+const ACK_KEY = 'coach_ACK_NOTES', ACK_CAP = 500;
+const ACK_TYPES = ['fast', 'stale', 'seconflict', 'seprotected', 'sesuppressed', 'lookalike'];
+function loadAckStore() {
+  let raw;
+  try { raw = JSON.parse(localStorage.getItem(ACK_KEY) || '{}'); } catch (e) { return Object.create(null); }
+  const out = Object.create(null);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  let n = 0;
+  for (const k of Object.keys(raw)) {
+    if (n >= ACK_CAP) break;
+    const v = raw[k];
+    if (k.length > 200 || !v || typeof v !== 'object' || !ACK_TYPES.includes(v.type) || typeof v.label !== 'string') continue;
+    out[k] = { type: v.type, label: v.label.slice(0, 300), at: Number.isFinite(v.at) ? v.at : 0 };
+    n++;
+  }
+  return out;
+}
+function saveAckStore(store) {
+  const keys = Object.keys(store);
+  if (keys.length > ACK_CAP) keys.sort((a, b) => store[a].at - store[b].at).slice(0, keys.length - ACK_CAP).forEach(k => { delete store[k]; });
+  if (!lsSet(ACK_KEY, JSON.stringify(store))) warnStorageFailureOnce();
+}
+function ackItems(noteId, its) {
+  const store = loadAckStore(), now = Date.now();
+  its.forEach(i => { store[i.fp] = { type: noteId, label: String(i.text).slice(0, 300), at: now }; });
+  saveAckStore(store);
+  redrawSyncResult(true);
+  renderAckList();
+}
+function unackItem(fp) {
+  const store = loadAckStore();
+  delete store[fp];
+  saveAckStore(store);
+  redrawSyncResult(true);
+  renderAckList();
+}
+function syncEl(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function renderAckList() {
+  const d = document.getElementById('syncAckList');
+  if (!d) return;
+  const store = loadAckStore(), keys = Object.keys(store).sort((a, b) => store[b].at - store[a].at);
+  const wasOpen = d.open;
+  d.textContent = '';
+  d.style.display = keys.length ? '' : 'none';
+  if (!keys.length) return;
+  d.appendChild(syncEl('summary', null, `Acknowledged (${keys.length})`));
+  const body = syncEl('div', 'sync-note-body'), ul = syncEl('ul');
+  keys.forEach(k => {
+    const li = syncEl('li'); li.setAttribute('data-fp', k);
+    li.appendChild(syncEl('span', null, store[k].label));
+    const b = syncEl('button', 'fbtn sync-unack-btn', 'Un-acknowledge'); b.type = 'button';
+    b.addEventListener('click', () => unackItem(k));
+    li.appendChild(b); ul.appendChild(li);
+  });
+  body.appendChild(ul);
+  body.appendChild(syncEl('div', 'sync-note-hint', 'Acknowledged items are hidden from sync results. Saved in this browser only.'));
+  d.appendChild(body);
+  d.open = wasOpen;
+}
+// Draws the success result: a summary line, then one <details> per note type. Built from DOM nodes with textContent, so
+// nothing from the Sheet can ever become markup. Returns the notes that are visible (not all acknowledged away).
+const SYNC_NOTE_ITEM_CAP = 100;
+function renderSyncResult(base, notes, keepOpen) {
+  const el = document.getElementById('syncStatus');
+  if (!el) return [];
+  _syncModel = { base, notes };
+  const openNow = new Set(keepOpen ? [...el.querySelectorAll('details[data-note][open]')].map(d => d.getAttribute('data-note')) : []);
+  const store = loadAckStore();
+  let hidden = 0;
+  const hiddenBy = {};
+  const visible = [];
+  notes.forEach(n => {
+    let its = n.items || [];
+    if (n.ack) { const keep = its.filter(i => !store[i.fp]); hidden += its.length - keep.length; if (its.length > keep.length) hiddenBy[n.id] = its.length - keep.length; its = keep; }
+    if (its.length || (n.table && n.table.length)) visible.push({ ...n, items: its });
+  });
+  el.style.display = 'block'; el.className = 'sync-success';
+  el.style.padding = '10px 12px'; el.style.borderRadius = '8px'; el.style.marginBottom = '14px'; el.style.lineHeight = '1.6'; el.style.fontSize = '0.78rem';
+  el.textContent = '';
+  // The summary counts ITEMS, never sections, and each line says what it counts: "To review" = the warning sections, "For information"
+  // = the informational ones, "Acknowledged and hidden" = what the coach already dealt with (v2.14.2, after coach feedback).
+  const countOf = n => (n.table ? n.total : n.items.length);
+  const sum = syncEl('div', 'sync-summary');
+  const chips = syncEl('div', 'sync-stats');
+  base.stats.forEach(c => { const chip = syncEl('div', 'sync-stat'); chip.appendChild(syncEl('span', 'sync-stat-n', String(c.n))); chip.appendChild(document.createTextNode(' ')); chip.appendChild(syncEl('span', null, c.label)); chips.appendChild(chip); });
+  sum.appendChild(chips);
+  sum.appendChild(syncEl('div', 'sync-results', base.results));
+  sum.appendChild(syncEl('div', 'sync-script', base.script));
+  const addLine = (key, label, text) => { const l = syncEl('div', 'sync-line'); l.setAttribute('data-line', key); l.appendChild(syncEl('strong', null, label)); l.appendChild(document.createTextNode(' ' + text)); sum.appendChild(l); };
+  const review = visible.filter(n => n.level !== 'info'), infoNotes = visible.filter(n => n.level === 'info');
+  if (review.length) addLine('review', 'To review:', review.map(n => n.short(countOf(n))).join(' \u00b7 ') + (review.length > 1 ? ` (${review.reduce((t, n) => t + countOf(n), 0)} in total)` : ''));
+  if (infoNotes.length) addLine('info', 'For information:', infoNotes.map(n => n.short(countOf(n))).join(' \u00b7 '));
+  if (hidden) addLine('acked', 'Acknowledged and hidden:', `${hidden} (${notes.filter(n => hiddenBy[n.id]).map(n => n.short(hiddenBy[n.id])).join(', ')})`);
+  el.appendChild(sum);
+  visible.forEach(n => {
+    const d = syncEl('details', 'sync-note' + (n.info ? ' sync-note-info' : '')); d.setAttribute('data-note', n.id);
+    d.open = !!n.open || openNow.has(n.id);
+    const count = n.table ? n.total : n.items.length;
+    d.appendChild(syncEl('summary', null, n.title(count)));
+    const body = syncEl('div', 'sync-note-body');
+    if (n.table) {
+      const wrap = syncEl('div', 'sync-table-wrap'), t = syncEl('table'), thead = syncEl('thead'), hr = syncEl('tr');
+      ['Where', 'Swimmer', 'Problem'].forEach(h => hr.appendChild(syncEl('th', null, h)));
+      thead.appendChild(hr); t.appendChild(thead);
+      const tb = syncEl('tbody');
+      n.table.forEach(r => { const tr = syncEl('tr'); [r.where, r.who, r.problem].forEach(c => tr.appendChild(syncEl('td', null, c))); tb.appendChild(tr); });
+      t.appendChild(tb); wrap.appendChild(t); body.appendChild(wrap);
+      if (n.total > n.table.length) body.appendChild(syncEl('div', 'sync-note-hint', `...and ${n.total - n.table.length} more not listed.`));
+    } else {
+      const shown = n.items.slice(0, SYNC_NOTE_ITEM_CAP);
+      if (n.ack && shown.length > 1) {
+        const all = syncEl('button', 'fbtn sync-ack-all', 'Acknowledge all'); all.type = 'button';
+        all.addEventListener('click', () => ackItems(n.id, shown));
+        body.appendChild(all);
+      }
+      const ul = syncEl('ul');
+      shown.forEach(i => {
+        const li = syncEl('li'); if (n.ack) li.setAttribute('data-fp', i.fp);
+        li.appendChild(syncEl('span', null, i.text));
+        if (n.ack) { const b = syncEl('button', 'fbtn sync-ack-btn', 'Acknowledge'); b.type = 'button'; b.addEventListener('click', () => ackItems(n.id, [i])); li.appendChild(b); }
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+      if (n.items.length > shown.length) body.appendChild(syncEl('div', 'sync-note-hint', `...and ${n.items.length - shown.length} more not shown.`));
+    }
+    if (n.hint) body.appendChild(syncEl('div', 'sync-note-hint', n.hint));
+    d.appendChild(body); el.appendChild(d);
+  });
+  return visible;
+}
+function redrawSyncResult(keepOpen) { if (_syncModel) renderSyncResult(_syncModel.base, _syncModel.notes, keepOpen); }
+
 async function startSync() {
   let syncUrl = (localStorage.getItem('coach_SYNC_URL') || SHEETS_SYNC_URL || '').trim();
   if (!syncUrl) {
@@ -4426,74 +4595,55 @@ async function startSync() {
     }
 
     const noQT = COUNTY_QT.length === 0 && REGIONAL_QT.length === 0;
-    const qtNote = noQT
-      ? ' · ⚠️ No QT data loaded yet - use 📤 Load Data to upload county_qt.json and regional_qt.json to see qualifying comparisons.'
-      : '';
-    // Soft warning, not a block: the Sheet's SE # still wins (see mergeSwimmers), but a
-    // changed value on a swimmer that already had one is worth a coach's attention — it
-    // usually means a typo on the Sheet or an earlier SE-import fallback-match error.
-    const seConflictNote = result.seConflicts
-      ? ` ⚠️ SE # changed on ${result.seConflicts} swimmer${result.seConflicts === 1 ? '' : 's'} (${result.seConflictNames.slice(0,3).map(escHtml).join(', ')}${result.seConflictNames.length > 3 ? ', …' : ''}) - double-check the Google Sheet if that looks wrong.`
-      : '';
-    // Soft warning, never a block: an SE-confirmed PB (source: 'se') is never silently
-    // overwritten by this sync even when the Sheet's time for the same date looks faster — see
-    // mergePbs()'s v2.11 protection note. A real mismatch is still worth a coach's attention
-    // (usually a Sheet typo), so it's surfaced here rather than resolved either way.
-    const sePbNote = result.sePbsProtected
-      ? ` ⚠️ ${result.sePbsProtected} SE-confirmed swimming result(s) differed from the Google Sheet on ${result.sePbsProtectedNames.length} swimmer${result.sePbsProtectedNames.length === 1 ? '' : 's'} (${result.sePbsProtectedNames.slice(0,3).map(escHtml).join(', ')}${result.sePbsProtectedNames.length > 3 ? ', …' : ''}) - kept as the SE report recorded them, not overwritten. Double-check the Sheet if that looks wrong.`
-      : '';
-    // Informational: the Sheet still lists a swim that SE has already confirmed under a
-    // different date (typically an old made-up date the coach replaced). It is deliberately not
-    // re-added; correcting or deleting that row in the Sheet makes this note go away.
-    const seSuppressedNote = result.sePbsSuppressed
-      ? ` ℹ️ ${result.sePbsSuppressed} Google Sheet swimming result(s) for ${result.sePbsSuppressedNames.length} swimmer${result.sePbsSuppressedNames.length === 1 ? '' : 's'} (${result.sePbsSuppressedNames.slice(0,3).map(escHtml).join(', ')}${result.sePbsSuppressedNames.length > 3 ? ', …' : ''}) match a result already confirmed by the SE report under a different date, so they were not re-added. Update or delete those rows in the Sheet to stop this note appearing.`
-      : '';
-    // v2.12: informational but visible (it holds the dialog open): recent Sheet swims far faster
-    // than the swimmer's previous best - almost always a typo. Already synced; nothing is blocked.
-    const warnLabel = w => `${w.name} ${w.event} ${w.course === 'S' ? 'SC' : 'LC'}: new swim ${w.time}${w.date ? ' on ' + fmtDate(w.date) : ''}${w.rec != null ? ' (record ' + w.rec + ')' : (w.row != null ? ' (Sheet row ' + w.row + ')' : '')}, previous best ${w.previousBest || 'unknown'}${w.previousBestDate ? ' on ' + fmtDate(w.previousBestDate) : ''}`;
-    const plausibilityNote = syncWarnings.length
-      ? ` ⚠️ ${syncWarnings.length} recent swim${syncWarnings.length === 1 ? '' : 's'} in the Google Sheet look unusually fast compared with the swimmer's previous best - check for typos: ${syncWarnings.slice(0, 3).map(warnLabel).join('; ')}${syncWarnings.length > 3 ? `; ...and ${syncWarnings.length - 3} more` : ''}. They have still been synced.`
-      : '';
-    // Which Apps Script is actually answering (a redeploy that did not take effect is otherwise
-    // invisible) and whether the "swim no longer in the Sheet" check could run (needs script v2.2.4+).
+    const s1 = n => (n === 1 ? '' : 's');
+    const cl = c => (c === 'S' ? 'SC' : 'LC');
+    // Which Apps Script is actually answering (a redeploy that did not take effect is otherwise invisible) and whether the
+    // "swim no longer in the Sheet" check could run (needs script v2.2.4+).
     const scriptBuild = (!Array.isArray(data) && typeof data.build === 'string' && /^[\w.\-]{1,24}$/.test(data.build)) ? data.build : '';
     const scriptLabel = scriptBuild ? 'Apps Script ' + scriptBuild : 'older script';
-    const buildNote = scriptBuild === EXPECTED_SCRIPT_BUILD ? '' :
-      ` ⚠️ The Apps Script answering this sync ${scriptBuild ? 'reports build ' + scriptBuild : 'has no build marker (an older deployment)'}, but this dashboard expects build ${EXPECTED_SCRIPT_BUILD}, so newer features may not work as described. In Apps Script: paste the latest code, press Save (Ctrl+S), then Deploy > Manage deployments > the pencil > Version: New version > Deploy, and check the Web App URL in ⚙️ Settings is that deployment's.`;
     const skipInfo = sanitiseSkippedRows(Array.isArray(data) ? null : data.stats);
-    const skipLabel = x => `${x.rec !== null ? 'record ' + x.rec : (x.row !== null ? 'Sheet row ' + x.row : 'a row')}${x.name ? ' (' + x.name + ')' : ''}: ` +
-      (x.reason === 'event' ? `event "${x.detail}" is not recognised`
-       : x.reason === 'course' ? `course "${x.detail}" is not SC or LC`
-       : x.reason === 'columns' ? 'the row is too short to hold a time for this event' : x.detail);
-    const skippedNote = skipInfo.total
-      ? ` ⚠️ ${skipInfo.total} row${skipInfo.total === 1 ? '' : 's'} in the Results tab ${skipInfo.total === 1 ? 'was' : 'were'} skipped and may be real swims: ${skipInfo.rows.slice(0, 3).map(skipLabel).join('; ')}${skipInfo.total > 3 ? `; ...and ${skipInfo.total - 3} more` : ''}. Fix ${skipInfo.total === 1 ? 'it' : 'them'} in the Sheet and sync again.`
-      : '';
-    const dobChanges = result.dobChanges || [], lookalikes = result.lookalikes || [];
-    const dobNote = dobChanges.length
-      ? ` ℹ️ The date of birth differed from the Google Sheet's for ${dobChanges.length} swimmer${dobChanges.length === 1 ? '' : 's'} (${dobChanges.slice(0, 3).map(x => `${x.name}: dashboard ${fmtDate(x.from)}, Sheet ${fmtDate(x.to)}`).join('; ')}${dobChanges.length > 3 ? `; ...and ${dobChanges.length - 3} more` : ''}). ${dobChanges.length === 1 ? 'They were' : 'They were'} matched as the same swimmer, their PBs were kept, and the Sheet's date was used.`
-      : '';
-    const lookNote = lookalikes.length
-      ? ` ⚠️ ${lookalikes.length} swimmer${lookalikes.length === 1 ? '' : 's'} on the dashboard ${lookalikes.length === 1 ? 'is' : 'are'} not in the Google Sheet but share a name with a Sheet swimmer who has a different date of birth: ${lookalikes.slice(0, 3).map(x => `${x.name} (dashboard ${fmtDate(x.localDob)}, Sheet ${fmtDate(x.sheetDob)})`).join('; ')}${lookalikes.length > 3 ? `; ...and ${lookalikes.length - 3} more` : ''}. If it is the same child, correct the date of birth in the Sheet or in ✏️ Edit Swimmer so they can be matched; if they are different children, ignore this.`
-      : '';
-    // Informational only (not a warning): Sheet swims the coach earlier replaced with the SE time.
-    const seOverriddenNote = result.sePbsOverridden
-      ? ` ℹ️ ${result.sePbsOverridden} Google Sheet swim(s) you earlier replaced with the SE time were not re-added.`
-      : '';
-    const stalePbs = result.stalePbs || [];
-    const staleLabel = x => `${x.name} ${x.pb.event} ${x.pb.course === 'S' ? 'SC' : 'LC'} ${x.pb.time} on ${fmtDate(x.pb.date)}` +
+    const dobChanges = result.dobChanges || [], lookalikes = result.lookalikes || [], stalePbs = result.stalePbs || [];
+    const uniq = arr => { const seen = new Set(); return arr.filter(x => !seen.has(x.fp) && seen.add(x.fp)); };
+    const byName = (type, names, text) => uniq((names || []).map(nm => ({ fp: `${type}|${nm}`, text: `${nm}: ${text}` })));
+    const warnLabel = w => `${w.name} ${w.event} ${cl(w.course)}: new swim ${w.time}${w.date ? ' on ' + fmtDate(w.date) : ''}${w.rec != null ? ' (record ' + w.rec + ')' : (w.row != null ? ' (Sheet row ' + w.row + ')' : '')}, previous best ${w.previousBest || 'unknown'}${w.previousBestDate ? ' on ' + fmtDate(w.previousBestDate) : ''}`;
+    const staleLabel = x => `${x.name} ${x.pb.event} ${cl(x.pb.course)} ${x.pb.time} on ${fmtDate(x.pb.date)}` +
       (x.hint ? ` (the Sheet now has ${x.hint.kind === 'date' ? 'it on ' + fmtDate(x.hint.date) : x.hint.time + ' on that date'})` : ' (no longer in the Sheet)');
-    const staleNote = stalePbs.length
-      ? ` ⚠️ ${stalePbs.length} swim${stalePbs.length === 1 ? '' : 's'} on the dashboard ${stalePbs.length === 1 ? 'is' : 'are'} no longer in the Google Sheet (edited or deleted there). ${stalePbs.length === 1 ? 'It was' : 'They were'} kept, not removed: ${stalePbs.slice(0, 3).map(staleLabel).join('; ')}${stalePbs.length > 3 ? `; ...and ${stalePbs.length - 3} more` : ''}. If the Sheet is right, delete them in ✏️ Edit Swimmer.`
-      : '';
-    setSyncStatus('success',
-      `✅ ${sheetSwimmers.length} swimmers synced - ` +
-      `${result.added} added, ${result.updated} updated` +
-      (result.matched ? `, ${result.matched} unchanged` : '') +
-      (result.kept   ? `, ${result.kept} local kept`    : '') +
-      (result.hidden ? `, ${result.hidden} hidden`       : '') +
-      (result.removed? `, ${result.removed} removed`    : '') +
-      ` (${scriptLabel}, history check ${fullHistory ? 'on' : 'off'}). ${describeResultsChange(resultsBefore, resultsAfter)}.${seOverriddenNote}${buildNote}${qtNote}${sanitiseNote}${seConflictNote}${sePbNote}${seSuppressedNote}${skippedNote}${plausibilityNote}${staleNote}${dobNote}${lookNote}`
-    );
+    const skipWhere = x => (x.rec !== null ? 'record ' + x.rec : (x.row !== null ? 'Sheet row ' + x.row : 'a row'));
+    const skipProblem = x => (x.reason === 'event' ? `event "${x.detail}" is not recognised`
+      : x.reason === 'course' ? `course "${x.detail}" is not SC or LC`
+      : x.reason === 'columns' ? 'the row is too short to hold a time for this event' : x.detail);
+    // One entry per note type. ack: items carry a fingerprint and can be acknowledged; table: rows of a table (never ack);
+    // info: shown but never holds the dialog open; open: expanded by default (a problem report).
+    const notes = [];
+    if (scriptBuild !== EXPECTED_SCRIPT_BUILD) notes.push({ id: 'build', open: true, short: () => 'Apps Script build mismatch', title: () => '⚠️ Apps Script build mismatch', items: [{ text:
+      `The Apps Script answering this sync ${scriptBuild ? 'reports build ' + scriptBuild : 'has no build marker (an older deployment)'}, but this dashboard expects build ${EXPECTED_SCRIPT_BUILD}, so newer features may not work as described. In Apps Script: paste the latest code, press Save (Ctrl+S), then Deploy > Manage deployments > the pencil > Version: New version > Deploy, and check the Web App URL in ⚙️ Settings is that deployment's.` }] });
+    if (noQT) notes.push({ id: 'qt', short: () => 'no QT data', title: () => '⚠️ No QT data loaded yet', items: [{ text: 'Use 📤 Load Data to upload county_qt.json and regional_qt.json to see qualifying comparisons.' }] });
+    if (sanitiseNote) notes.push({ id: 'sanitise', short: () => 'values cleaned on import', title: () => '⚠️ Some values were cleaned on import', items: [{ text: sanitiseNote.replace(/^\s*⚠️\s*/, '').trim() }] });
+    if (result.seConflicts) notes.push({ id: 'seconflict', ack: true, short: n => `${n} SE # changed`, title: n => `⚠️ SE # changed on ${n} swimmer${s1(n)}`, hint: 'The Google Sheet always wins; double-check the Sheet if a change looks wrong.',
+      items: byName('seconflict', result.seConflictNames, "SE # changed to the Google Sheet's value (it had a different SE # before)") });
+    if (result.sePbsProtected) notes.push({ id: 'seprotected', ack: true, short: n => `${n} SE-confirmed results differed`, title: n => `⚠️ SE-confirmed swimming result(s) differed from the Google Sheet on ${n} swimmer${s1(n)}`, hint: 'They were kept as the SE report recorded them, not overwritten. Double-check the Sheet if that looks wrong.',
+      items: byName('seprotected', result.sePbsProtectedNames, 'SE-confirmed swimming result(s) differed from the Google Sheet and were kept as the SE report recorded them') });
+    if (result.sePbsSuppressed) notes.push({ id: 'sesuppressed', ack: true, level: 'info', short: n => `${n} not re-added`, title: n => `ℹ️ Google Sheet swimming result(s) for ${n} swimmer${s1(n)} match a result already confirmed by the SE report under a different date, so they were not re-added`, hint: 'Update or delete those rows in the Sheet to stop this note appearing.',
+      items: byName('sesuppressed', result.sePbsSuppressedNames, 'Google Sheet swimming result(s) match a result already confirmed by the SE report under a different date, so they were not re-added') });
+    if (result.sePbsOverridden) notes.push({ id: 'seoverridden', info: true, level: 'info', short: () => `${result.sePbsOverridden} replaced by the SE time`, title: () => `ℹ️ ${result.sePbsOverridden} Google Sheet swim(s) you earlier replaced with the SE time were not re-added`, items: [{ text: 'No action needed.' }] });
+    if (skipInfo.total) notes.push({ id: 'skipped', total: skipInfo.total, short: n => `${n} skipped row${s1(n)}`, title: n => `⚠️ ${n} row${s1(n)} in the Results tab ${n === 1 ? 'was' : 'were'} skipped and may be real swims`, hint: 'Fix them in the Sheet and sync again.',
+      table: skipInfo.rows.map(x => ({ where: skipWhere(x), who: x.name || '-', problem: skipProblem(x) })) });
+    if (syncWarnings.length) notes.push({ id: 'fast', ack: true, short: n => `${n} unusually fast`, title: n => `⚠️ ${n} unusually fast swim${s1(n)}`, hint: "These Google Sheet swims are far faster than the swimmer's previous best - check for typos. They have still been synced.",
+      items: uniq(syncWarnings.map(w => ({ fp: `fast|${w.name}|${w.event}|${w.course}|${w.date}|${w.time}`, text: warnLabel(w) }))) });
+    if (stalePbs.length) notes.push({ id: 'stale', ack: true, short: n => `${n} no longer in the Sheet`, title: n => `⚠️ ${n} swim${s1(n)} no longer in the Google Sheet`, hint: 'They were kept, not removed (edited or deleted in the Sheet). If the Sheet is right, delete them in ✏️ Edit Swimmer.',
+      items: uniq(stalePbs.map(x => ({ fp: `stale|${x.name}|${x.pb.event}|${x.pb.course}|${x.pb.date}|${x.pb.time}`, text: staleLabel(x) }))) });
+    if (dobChanges.length) notes.push({ id: 'dob', level: 'info', short: n => `${n} date of birth corrected`, title: n => `ℹ️ The date of birth differed from the Google Sheet's for ${n} swimmer${s1(n)}`, hint: "They were matched as the same swimmer, their PBs were kept, and the Sheet's date was used.",
+      items: dobChanges.map(x => ({ text: `${x.name}: dashboard ${fmtDate(x.from)}, Sheet ${fmtDate(x.to)}` })) });
+    if (lookalikes.length) notes.push({ id: 'lookalike', ack: true, short: n => `${n} same name, different date of birth`, title: n => `⚠️ ${n} swimmer${s1(n)} on the dashboard ${n === 1 ? 'is' : 'are'} not in the Google Sheet but share a name with a Sheet swimmer who has a different date of birth`, hint: 'If it is the same child, correct the date of birth in the Sheet or in ✏️ Edit Swimmer so they can be matched; if they are different children, ignore this.',
+      items: uniq(lookalikes.map(x => ({ fp: `lookalike|${x.name}|${x.localDob}|${x.sheetDob}`, text: `${x.name} (dashboard ${fmtDate(x.localDob)}, Sheet ${fmtDate(x.sheetDob)})` }))) });
+    const base = {
+      stats: [{ n: sheetSwimmers.length, label: 'synced' }, { n: result.added, label: 'added' }, { n: result.updated, label: 'updated' },
+        ...(result.matched ? [{ n: result.matched, label: 'unchanged' }] : []), ...(result.kept ? [{ n: result.kept, label: 'local kept' }] : []),
+        ...(result.hidden ? [{ n: result.hidden, label: 'hidden' }] : []), ...(result.removed ? [{ n: result.removed, label: 'removed' }] : [])],
+      results: `${describeResultsChange(resultsBefore, resultsAfter)}.`,
+      script: `${scriptLabel} \u00b7 history check ${fullHistory ? 'on' : 'off'}`,
+    };
+    const visibleNotes = renderSyncResult(base, notes);
 
     // v2.9 feedback fix, round 2: disabling auto-close (round 1's fix) solved "the warning
     // disappears before I can read it," but left no obvious way to leave once done reading -
@@ -4504,7 +4654,7 @@ async function startSync() {
     // case the coach wants to sync again rather than just close.
     const closeBtn = document.querySelector('#syncModal .modal-close');
     const syncCloseBtn = document.getElementById('syncCloseBtn');
-    const hasNotableWarning = !!(qtNote || sanitiseNote || seConflictNote || sePbNote || seSuppressedNote || plausibilityNote || staleNote || buildNote || skippedNote || dobNote || lookNote);
+    const hasNotableWarning = visibleNotes.some(n => !n.info);
     if (hasNotableWarning) {
       if (closeBtn) closeBtn.textContent = '✕';
       if (syncCloseBtn) syncCloseBtn.style.display = '';

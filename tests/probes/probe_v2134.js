@@ -128,7 +128,7 @@ setTimeout(() => {
   r = run('county', {});
   check('K clearing the filters restores the original numbers (5 shown, still accounted for)', r.cards.length === 5 && accounted(r) && !/not matching the/.test(r.note));
 
-  check('build marker: the page title says v2.13.4 or later', /<title>[^<]*v2\.13\.([4-9]|\d{2})/.test(html));
+  check('the page title identifies the v2.14.3 candidate', /<title>[^<]*v2\.14\.3<\/title>/.test(html));
 
   console.log('\n' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
   process.exit(failures ? 1 : 0);
