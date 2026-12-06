@@ -178,7 +178,7 @@ setTimeout(async () => {
   check('overview: striking Girls out still works there and does NOT touch the Roster selection', [...doc.querySelectorAll('#overviewComposition .ov-comp-card')[0].querySelectorAll('.ov-legend-item')].find(i => i.textContent.includes('Girls')).classList.contains('excluded') && sel('rsGender') === '');
   w.eval("toggleCompChartKey('gender','Girls')");
 
-  check('build marker: the page title says v2.13.8 or later', /<title>[^<]*v2\.13\.([8-9]|\d{2})/.test(html));
+  check('the page title identifies the v2.14.3 candidate', /<title>[^<]*v2\.14\.3<\/title>/.test(html));
   console.log('\n' + (failures === 0 ? 'ALL CHECKS PASSED' : failures + ' CHECK(S) FAILED'));
   process.exit(failures ? 1 : 0);
 }, 100);
