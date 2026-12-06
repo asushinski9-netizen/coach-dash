@@ -15,7 +15,7 @@ A self-contained, browser-based coaching dashboard for swimming clubs.
 
 ## Current release
 
-- **Dashboard:** v2.14.3 (release candidate on the recovery branch)
+- **Dashboard:** v2.14.3 (production release)
 - **Google Apps Script:** v2.2.4, build 2.2.4-b5
 
 [Launch Coach Dashboard](https://asushinski9-netizen.github.io/coach-dash/)
