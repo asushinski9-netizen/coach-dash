@@ -1,6 +1,6 @@
 # Coach Dashboard changelog
 
-## v2.14.3 release candidate
+## v2.14.3 - 6 December 2026
 
 - The sync report separates review items from information, with swimmer counts, result totals, a build check and expandable sections for individual notes.
 - Coaches can acknowledge eligible items on this browser and undo that choice. Confirmed swimmer clears and successfully saved roster replacements reset acknowledgements.
