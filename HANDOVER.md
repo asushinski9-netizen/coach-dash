@@ -1,26 +1,80 @@
 # Coach Dashboard handover
 
-## v2.14.3 release candidate
+## Current production release
 
 | Component | State |
 |---|---|
-| Production at recovery start | v2.13.8 on main at 1c777eb |
-| Release branch | release/v2.14.3-recovery, [PR #16](https://github.com/asushinski9-netizen/coach-dash/pull/16) |
-| Candidate | Dashboard v2.14.3, Apps Script v2.2.4 build 2.2.4-b5, payload 2.4 |
-| Local regression | Baseline 1,040/20 suites. Initial candidate 1,133 passing checks/23 suites. The acknowledgement revision adds 41 checks in a 24th suite. The PR Checks tab records hosted results for each revision. |
-| Browser smoke | Chromium desktop and two phone-width viewports, with synthetic Sheets data |
-| Awaiting acceptance | Coach review and a live authorised Sheets sync. Publication follows owner-approved merge. |
+| Dashboard | v2.14.3 |
+| Release date | 6 December 2026 |
+| Production release commit | 04acf981a41a3674894c60da0ee9475c613155cf |
+| Release PR | #16 — merged |
+| Google Apps Script | v2.2.4 |
+| Apps Script build | 2.2.4-b5 |
+| Payload version | 2.4 |
+| Automated regression | 1,174 passing checks across 24 suites |
+| Node.js | 24.22.3 |
+| jsdom | 30.1.3 |
+| Python | 3.12 |
+| GitHub Pages deployment | Successful |
+| Main branch protection | Active |
 
-The sync modal groups warnings by type, counts individual review and information items, and allows eligible items to be acknowledged and restored. A build mismatch remains prominent. Acknowledgements are browser-local. The owner selected reset after a successful swimmer upload Replace or backup Restore that replaces swimmers. Confirmed swimmer clears also reset them. Merge, QT-only operations, cancellation and an unsuccessful save retain them.
+The official production release is available at:
+https://github.com/asushinski9-netizen/coach-dash/releases/tag/v2.14.3
 
-The main code change is in index.html. Recovered probes and replacement tests live in tests/probes and are registered in tests/run.js. See the [inventory, file mapping and verification](docs/v2.14-recovery.md), [candidate UAT](tests/manual/user_test_script_v2.14.3.md), [testing instructions](README.md#testing) and [browser release procedure](docs/browser-release-maintenance.md).
+## Latest delivered functionality
 
-## Review and deployment
+- Structured Google Sheets synchronisation report.
+- Expandable warning categories.
+- Individual and bulk warning acknowledgement.
+- Undo of acknowledged warnings.
+- Warning-specific fingerprints for all six eligible warning types.
+- Independent acknowledgement of warnings for swimmers sharing a name.
+- Protection against suppressing new, changed or ambiguous warnings.
+- Acknowledgement reset following successful roster Replace, applicable backup Restore and confirmed swimmer clearing.
+- Preservation of acknowledgements during Merge, QT-only operations, cancellation and unsuccessful saves.
+- Updated GitHub Actions with native Node.js 24 support and SHA-pinned action versions.
 
-Review the release PR, run the remaining coach acceptance checks, then merge when satisfied with its required regression check. Verify the merged Pages deployment and live version. This frontend release uses the existing Apps Script deployment and QT files.
+The existing Apps Script deployment, qualifying-time JSON files and backup format remain compatible.
 
-All six eligible types now use the affected swimmer and specific warning facts. A warning without reliable identification remains visible. Earlier candidate acknowledgements can be removed from the list and recurring items can be acknowledged again. The original Node/jsdom exception is unavailable. The pinned runtime passed the suite.
+## Development and validation
 
-## Backlog
+The complete regression suite is executed through `npm test` and GitHub Actions.
 
-The [issue register](docs/known-bugs-and-fixes.md) tracks the duplicate swimmer merge tool, season and Specialty decisions, settings, historical data review, and a separately planned pbs migration and progression view. The [archive](archive/) retains the earlier design history. Keep future handovers focused on the active branch, commit, verified checks and outstanding owner decisions.
+All development changes must be made on a dedicated branch and integrated through a pull request. The required `regression` status check must pass before merging into main.
+
+Automated regression testing does not replace manual acceptance testing. Consult the release PR for recorded acceptance results.
+
+Read `CLAUDE.md` for permanent development instructions.
+
+## Outstanding development backlog
+
+The issue register at `docs/known-bugs-and-fixes.md` remains authoritative.
+
+- #25 follow-up — Merge existing duplicate swimmers from the Roster.
+- #33 — Season filtering and Specialty calculations, subject to coach decisions.
+- #19 — Rename the stored `pbs` field and prepare the schema migration before progression development.
+- #27 — Settings and maintenance mode.
+- #4 and #5 — Offline qualifying-time synchronisation and additional upload validation.
+- #16 — Historical repository data review remains outstanding.
+
+Other deferred issues remain documented in the issue register.
+
+## Current priority
+
+Establish a sustainable development and release workflow using Claude Free, GitHub browser-based editing and GitHub Actions.
+
+Optimise Claude Project context, standardise incremental development packages, maintain durable GitHub checkpoints and complete the browser-only release maintenance instructions before undertaking another major functional release.
+
+## Reference documentation
+
+- `CLAUDE.md` — Permanent development rules.
+- `README.md` — Project overview and testing instructions.
+- `CHANGELOG.md` — Release history.
+- `docs/architecture.md` — Application architecture.
+- `docs/data-schema.md` — Data contracts and storage.
+- `docs/known-bugs-and-fixes.md` — Active issues and delivered fixes.
+- `docs/browser-release-maintenance.md` — Browser-based release procedures.
+- `docs/v2.14-recovery.md` — Historical recovery and validation evidence.
+- `tests/manual/user_test_script_v2.14.3.md` — Release acceptance tests.
+
+Keep this handover concise and current. Do not accumulate historical session transcripts here.
