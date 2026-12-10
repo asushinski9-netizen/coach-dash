@@ -25,3 +25,20 @@ GitHub runs checkout and the two setup actions with the JavaScript runtime decla
 2. Open the release tag's commit on GitHub and copy its full commit SHA. On the release branch, edit the three `uses` references in `.github/workflows/tests.yml`. Keep the release tag beside each SHA as a comment so the pin can be checked in a browser. Commit the workflow edit separately.
 3. In **Files changed**, verify the refs are the only workflow edits. Preserve the `regression` job name required by **Protect main**, event filters, permissions, checkout settings, caches, runtime selectors and install/test commands.
 4. Open **Checks → regression** on the new PR commit. In **Set up job**, verify the downloaded action SHAs. Check the setup output for the project runtimes, then open **Run npm test** and compare the total and suite count with the release baseline (1,174 checks across 24 suites for v2.14.3). Confirm zero failures. Search the complete job log for `Node.js 20 is deprecated` and inspect the run's warning annotations. Record the commit, run link and totals in the PR.
+
+## Claude Free development protocol
+
+These ten rules govern AI-assisted development with Claude Free. They sit alongside the release steps above, which remain unchanged, and the permanent instructions in `CLAUDE.md`.
+
+1. **One objective at a time.** Work on one clearly defined development objective at a time.
+2. **Branch and starting commit.** Always identify the development branch and the starting commit. Release step 1 records the starting commit in the PR description.
+3. **Agree significant changes first.** Agree significant behavioural and architectural changes before coding.
+4. **Reproduce first.** Reproduce defects and establish regression tests before implementing fixes.
+5. **Small, targeted changes.** Prefer small, targeted, independently testable changes.
+6. **Save and commit.** Save generated artefacts and commit every stable development increment.
+7. **GitHub Actions is authoritative.** Use GitHub Actions as the authoritative automated regression runner. Release steps 4 and 5 describe how to read and re-run the **regression** check.
+8. **Status in the Draft PR.** Record in-progress development status in the Draft PR.
+9. **Never merge unvalidated work.** Never merge unvalidated or incomplete changes into main. Release step 7 lists the conditions for merging.
+10. **Conversation history is not the record.** Never rely on AI conversation history as the sole development record.
+
+The detailed checkpoint and recovery procedure that applies these rules is not yet documented here. It is reserved for a later increment.
