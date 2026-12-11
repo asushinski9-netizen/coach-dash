@@ -102,7 +102,7 @@ Preserve the current production release, architectural constraints and automated
 - `docs/architecture.md` — Application architecture.
 - `docs/data-schema.md` — Data contracts and storage.
 - `docs/known-bugs-and-fixes.md` — Active issues and delivered fixes.
-- `docs/browser-release-maintenance.md` — Browser-based release procedures.
+- `docs/browser-release-maintenance.md` — Browser-based release procedures, Claude Free development protocol, incremental checkpoints and session recovery.
 - `docs/v2.14-recovery.md` — Historical recovery and validation evidence.
 - `tests/manual/user_test_script_v2.14.3.md` — Release acceptance tests.
 
