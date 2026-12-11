@@ -20,8 +20,8 @@ Swimming club **coaches** — not swimmers or parents.
 9. Let `pbs` hold genuine history without losing any of it to a routine merge (v2.10).
 10. **(v2.11)** Let the coach validate and correct manually tracked PBs against the *official* SE record — without either source silently overwriting the other, and with the coach in control of every identity match and every conflicting time.
 11. **(Done in v2.12)** The Google Sheet feed carries full dated history; a swimmer is the same swimmer across a corrected date of birth; data is never deleted automatically on a sync.
-12. The Roster shipped in v2.13. The v2.14 candidate adds structured sync reporting and acknowledgements. Progression remains on the roadmap.
-
+12. The Roster shipped in v2.13. The v2.14.3 production release introduces structured sync reporting, warning acknowledgements and acknowledgement management. Progression remains on the roadmap.
+    
 ## What It Is Not
 - Not a race-results entry tool; not a live feed (sync/import are always coach-triggered); not multi-user or server-based (data is in `localStorage`; sharing is by Sheets/GitHub sync, JSON files, or a backup bundle); no per-coach authentication (known-bugs #1/#2).
 - **Not, and will never be, a scraper of Swim England's public results site** — the SE import reads the coach's own exported `.xlsx` files only.
@@ -43,4 +43,6 @@ Swimming club **coaches** — not swimmers or parents.
 | [v2.11 coach script](../archive/previous-test-scripts/user_test_script_v2.11.md) | Coach manual test script (UAT passed) |
 
 ## Current Version
-Dashboard v2.14.3 release candidate, Apps Script 2.2.4 build b5. See the [handover](../HANDOVER.md) for validation and [issue register](known-bugs-and-fixes.md) for remaining work.
+Dashboard v2.14.3, officially released on 6 December 2026. Google Apps Script v2.2.4, build 2.2.4-b5, payload version 2.4.
+
+See the [handover](../HANDOVER.md) for current project status and validation, the [official release](https://github.com/asushinski9-netizen/coach-dash/releases/tag/v2.14.3) for release details, and the [issue register](known-bugs-and-fixes.md) for remaining work.
