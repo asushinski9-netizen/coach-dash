@@ -59,11 +59,40 @@ The issue register at `docs/known-bugs-and-fixes.md` remains authoritative.
 
 Other deferred issues remain documented in the issue register.
 
+## Development workflow status
+
+Phase 2 of the repository improvement initiative is in progress.
+
+Completed:
+
+- Production baseline established for v2.14.3.
+- Claude Project context optimised from 63% to 17%, with nine permanently synchronised repository files.
+- Claude Project instructions updated.
+- Ten Claude Free development protocol rules approved and documented.
+- Incremental development, GitHub checkpoints and fresh-session recovery successfully validated through a documentation-only exercise.
+- PR #18 merged on 11 December 2026, preserving both validated development checkpoints.
+- Post-merge regression confirmed: 1,174 passing checks across 24 suites, zero failures.
+
+The development protocol and checkpoint recovery procedure are documented in [docs/browser-release-maintenance.md](docs/browser-release-maintenance.md).
+
+Development and validation evidence:
+
+- [PR #18](https://github.com/asushinski9-netizen/coach-dash/pull/18)
+- [Post-merge regression](https://github.com/asushinski9-netizen/coach-dash/actions/runs/48761077067)
+
+The protocol has been validated for documentation-only development. Functional development and test-first implementation remain to be evaluated.
+
 ## Current priority
 
-Establish a sustainable development and release workflow using Claude Free, GitHub browser-based editing and GitHub Actions.
+Continue Phase 2 of the repository improvement initiative:
 
-Optimise Claude Project context, standardise incremental development packages, maintain durable GitHub checkpoints and complete the browser-only release maintenance instructions before undertaking another major functional release.
+1. Step 13 - Standardise Claude development and release packages.
+2. Step 14 - Finalise the browser-only maintenance and release runbook.
+3. Step 15 - Validate the development protocol through a small functional enhancement.
+4. Step 16 - Assess modularisation opportunities for index.html.
+5. Step 17 - Complete the Phase 2 evaluation.
+
+Preserve the current production release, architectural constraints and automated regression baseline throughout this work.
 
 ## Reference documentation
 
