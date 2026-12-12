@@ -102,3 +102,184 @@ Paste this into the Draft PR after each validated increment:
 
 - **Draft PR:** the authoritative record of in-progress development. Update it after every checkpoint, and record the last known state when work is interrupted. Keep it in draft until every increment is validated and reviewed.
 - **HANDOVER.md:** the current development state. Review it at the end of the session or during final review, as CLAUDE.md requires. Update it without expanding an explicitly agreed scope, and record in the PR any update that is deferred.
+
+## Standard development and release packages
+
+Use these formats with the Claude Free development protocol and checkpoint and recovery procedure above. The branch holds the artefacts, the Draft PR holds progress and approval records, and GitHub Actions provides authoritative regression evidence. Keep templates reusable: obtain versions and expected test counts from the current baseline, never from a hard-coded example. Use only synthetic fixtures and keep private data out of public artefacts and evidence.
+
+### Package A - Development initiation
+
+Use `.github/pull_request_template.md` for the task record. Prepare its objective, scope, baseline, acceptance criteria, source files and planned increments before implementation; publish them in the Draft PR as soon as the branch has a change that can be compared with main. Record owner scope approval. If a Draft PR cannot yet be opened, retain the initial record locally until then. Do not manufacture a functional change just to open a PR.
+
+Copy this prompt into a fresh Claude Project conversation with the task record and relevant source files:
+
+```text
+Read HANDOVER.md first, then CLAUDE.md and the relevant sections of docs/browser-release-maintenance.md. Follow Package A and the established development protocol.
+Use the supplied task record: objective, issue, scope and exclusions, acceptance criteria, production versions/build/payload, branch, full starting SHA, regression baseline and source files.
+Perform read-only initialisation. Identify discrepancies, unknowns, applicable constraints and a proposed sequence of small testable increments. Identify required tests and expected evidence; reproduce defects and plan failing-before/passing-after tests where applicable.
+Do not claim live repository or test verification without evidence. Do not implement until I approve the scope. After approval, work on one agreed increment at a time and use Package B for delivery. Do not commit, merge, deploy or alter unrelated files without my explicit approval.
+```
+
+### Package B - Development increment
+
+B1: Generate complete downloadable copies of changed files (or explicitly identify deleted paths). Prefer individual files; a multi-file ZIP is optional. Produce the artefacts and a compact inventory before a long explanation. Use this delivery format for each increment:
+
+```text
+## Increment N - Delivery
+- Approved objective and increment scope:
+- Branch / original starting SHA / source checkpoint or base SHA:
+- Status: Generated / In progress (if incomplete)
+- Artefacts: filename, repository path, add/modify/delete, downloadable file or link:
+- Implementation summary and expected diff (counts if measured):
+- Tests added/changed/removed and runner registration, where applicable:
+- Tests executed: command, revision, actual results, failing-before/passing-after evidence where required:
+- Tests not executed / outstanding UAT and acceptance steps:
+- Compatibility or production impact:
+- Limitations, unfinished work and next activity:
+```
+
+For a ZIP, include a manifest with the source SHA, changed repository paths, change types and SHA-256 hashes of delivered files. Identify deletions separately. The ZIP is a transfer copy, not the release authority. A generated file is not a validated checkpoint.
+
+B2: The independent reviewer compares the artefacts to the source revision, reviews scope, architectural constraints, test coverage and privacy, and reports discrepancies. The owner authorises the commit. Verify the committed files against the reviewed artefacts, then validate the relevant commit in GitHub Actions.
+
+B3: Use the existing **Checkpoint record template** above unchanged. Optional fields: previous checkpoint (full SHA) and artefact Git blob SHA (per path, where useful). Do not label a checkpoint validated until all existing checkpoint requirements are met, including applicable manual UAT. Record evidence in the Draft PR; link to detailed evidence instead of copying it repeatedly.
+
+Use these status terms precisely: Proposed (scope not approved); Approved (implementation authorised); In progress; Generated (artefacts produced); Reviewed (independently inspected); Committed (saved in GitHub); Validated (required review and validation completed); Accepted (owner accepts final candidate); Merged (integrated into main); Released (production verified and formal release published, where applicable). A later change can invalidate earlier evidence or approval.
+
+For documentation-only work, record why behavioural tests or application UAT are not applicable; full GitHub regression and independent review still apply. For defects, reproduce and add regression coverage where reproducible; for changed user behaviour, supply manual UAT. Apply compatibility checks proportionately, without waiving required checks.
+
+### Fresh-session recovery prompt
+
+Use the existing recovery procedure above. Supply the current HANDOVER.md, CLAUDE.md, relevant maintenance guide section, Draft PR description, branch tip and checkpoint evidence, and current files under change. Include any known uncommitted artefacts separately.
+
+```text
+Perform a read-only recovery assessment under the checkpoint and recovery procedure. Do not rely on the earlier chat. Identify production versions/build/payload, actual PR title and status, branch, original starting commit, latest branch tip, latest validated checkpoint, completed and incomplete increments, changed files, regression evidence, UAT, constraints and outstanding decisions. Distinguish committed and validated work from uncommitted or unverified artefacts. Identify discrepancies and propose the next small increment. Separate supplied facts from items requiring independent GitHub verification. Do not implement until I approve the recovered state and next scope.
+```
+
+### Package C - Release candidate record
+
+Append the following to the existing PR for an application release only. Use references to earlier checkpoint and UAT records instead of duplicating evidence. The complete Git tree at the final candidate SHA is authoritative. A commit-specific GitHub source archive is optional; a Claude-generated release ZIP is not required. Keep the candidate record distinct from the production closure record.
+
+```text
+## Release candidate - [target version]
+### C1 - Identity
+- Previous production release/tag and full production commit SHA:
+- Target dashboard / Apps Script version / build / payload:
+- Branch / original starting SHA / final candidate full SHA / PR:
+- Release type and applicable components:
+
+### C2 - Artefacts
+- Candidate tree or commit URL:
+- Changed paths and purpose (link to reviewed diff):
+- Tests, fixtures, runner, locked dependencies and workflow complete:
+- Version markers, README, CHANGELOG, HANDOVER and manual UAT script reviewed:
+- Missing artefacts or deferred documentation (with justification):
+
+### C3 - Changes since previous production
+- Delivered functionality / fixes / behavioural changes:
+- Technical improvements / known limitations / deferred backlog:
+- Changelog and draft release notes reference:
+
+### C4 - Compatibility
+- Compatibility assessment (component, impact, evidence; see matrix guidance):
+- Migration / data integrity risks / outstanding blockers:
+
+### C5 - Automated regression
+- Commit-specific evidence record (see regression format below):
+- Expected versus actual coverage; additions/removals and approval of reductions:
+
+### C6 - Manual UAT
+- Candidate acceptance script and completed evidence (see UAT format below):
+- Outstanding tests / limitations:
+
+### C7 - Deployment and recovery
+- Affected components, deployment sequence and prerequisites:
+- Existing Pages, Apps Script and QT URLs preserved or approved exceptions:
+- Backend previous deployment version and rollback procedure, if applicable:
+- Data backup / migration / recovery plan, if applicable:
+- Production smoke checks and rollback triggers:
+
+### C8 - Approval and closure
+- Gate 1 (completeness): Pending / evidence:
+- Gate 2 (regression and UAT): Pending / evidence:
+- Gate 3 (owner approval for exact SHA): Pending / owner/date/reference:
+- Merge commit / post-merge regression: Pending
+- Gate 4 (deployment and production verification): Pending / evidence:
+- Official release tag / URL: Pending
+- Handover / outstanding items / next objective:
+```
+
+For C4, assess application architecture; Apps Script/build/deployment; Sheets/payload; swimmer identity; historical results and SE metadata; browser storage; backup/restore; both QT endpoints/formats; companion dashboard; UI/mobile/logo; privacy/security; dependencies/CI/protection. For each relevant component record impact (unchanged, changed-compatible, migration required, blocking issue, N/A or not assessed) and justification/evidence. An unchanged file does not prove runtime compatibility. Unassessed applicable risks and blockers must be resolved before approval.
+
+### Regression and manual acceptance evidence
+
+Use these compact records within the Draft PR, checkpoint or release record as applicable; link to the authoritative run and do not repeat full logs.
+
+```text
+Regression evidence
+- Candidate/checkpoint SHA (full); tested checkout SHA; PR base SHA if relevant:
+- Workflow / run link / date / job:
+- Expected checks and suites / actual passes, failures, passed and failed suites:
+- Coverage changes (added/modified/removed tests, reasons and approvals):
+- Runtime (Node, Python, jsdom) / relevant warnings:
+- Independent reviewer / result / outstanding issues:
+```
+
+For PR workflows that test a generated merge commit, confirm that the tested ref corresponds to the current PR head and base; record both candidate and tested revision. For push or manual runs confirm the checkout SHA matches the intended revision. Inspect actual `npm test` output and suite list; do not rely on a green icon alone. Explain and obtain approval for reductions in coverage. A new commit or changed base requires fresh applicable validation.
+
+```text
+Manual UAT evidence
+- Candidate SHA / test script path / date / tester:
+- Browser, device, viewport and environment (served candidate, local preview, authorised test Sheet as applicable):
+- Test data: synthetic or authorised disposable data; no private evidence in GitHub.
+
+| ID | Scenario | Expected | Actual / evidence | Status |
+| --- | --- | --- | --- | --- |
+| UAT-01 | | | | Not run |
+
+- Outstanding tests / limitations:
+- Owner acceptance for exact candidate SHA: Pending / date and PR reference
+```
+
+Use Passed, Failed, Not run, Blocked or N/A (with reason). Clearly distinguish developer-reported execution, independent review and owner UAT. Functional releases include core smoke checks (load, title/logo, Overview/Roster, both QTs, desktop/mobile, sync/build) plus change-specific tests. Use a disposable browser profile and an authorised test Sheet; a file:// preview cannot establish origin-dependent or live-sync behaviour. Never mark a prepared script as executed UAT.
+
+### Release gates and closure
+
+Apply the existing browser release steps, with these gates recorded in Package C:
+
+1. Completeness: all increments complete, artefacts and versions reviewed, compatibility assessed.
+2. Validation: full regression and required candidate UAT passed; no unresolved blockers.
+3. Owner approval: exact current candidate approved, current with main, required check green and review conversations resolved. No merge without explicit approval. If head/base changes, reassess approval and retest; do not reuse stale approval silently.
+4. Production verification (after authorised merge and deployment): record the resulting main commit, post-merge regression, applicable Pages/backend deployment, deployed build and smoke outcomes. Publish the official GitHub release against the verified production commit only after this gate succeeds.
+
+For the official GitHub release description, use the short format below; link to the PR rather than copying its technical evidence.
+
+```text
+## Coach Dashboard [version]
+### New functionality and fixes
+- [User-facing changes]
+### Quality and infrastructure
+- [Verified regression summary and relevant improvements]
+### Deployment and compatibility
+- [Affected components, compatibility and any owner action]
+Implementation, acceptance and production verification: [PR link]
+```
+
+Stop at a failed gate. Frontend-only releases retain the existing backend deployment; backend changes use a new version of the existing deployment with matching build markers. Coordinate multi-component deployments explicitly, including any migration, backup and rollback plan. A code revert does not restore browser or Sheet data. Documentation-only changes require no application release; record post-merge regression and closure in the PR instead. Do not change the application version just to document maintenance. If a production incident occurs, follow the existing rollback procedure.
+
+### End-of-session handover format
+
+Update the Draft PR at interruption or session end. Use this short record only for new information; refer to the latest checkpoint instead of duplicating it.
+
+```text
+## Session handover - [date]
+- Production version/build/payload:
+- Branch / PR / current tip / latest validated checkpoint (full SHAs):
+- Completed increments and changed files (checkpoint reference):
+- Uncommitted or incomplete artefacts and outstanding validation:
+- Tests/UAT status and evidence links:
+- Outstanding issues, decisions and next agreed/proposed activity:
+- HANDOVER.md update required / completed / deferred with reason:
+```
+
+Review HANDOVER.md under CLAUDE.md section 10. Keep it concise and truthful about the current production release; distinguish pending candidate state from deployed state. Record detailed session history in the PR, and do not expand the approved scope solely to update handover. Do not add any new permanently synchronised Claude Project files for these templates.
